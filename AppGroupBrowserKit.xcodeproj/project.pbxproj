@@ -27,8 +27,8 @@
 		AGBK001000000000000013 /* AGBFTPServiceViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000015 /* AGBFTPServiceViewController.m */; };
 		AGBK001000000000000014 /* AGBFTPService.h in Headers */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000012 /* AGBFTPService.h */; };
 		AGBK001000000000000015 /* AppGroupBrowserKit.h in Headers */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000016 /* AppGroupBrowserKit.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		AGBK001000000000000016 /* AGBSDKInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000017 /* AGBSDKInfo.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		AGBK001000000000000017 /* AGBSDKInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000018 /* AGBSDKInfo.m */; };
+		AGBK001000000000000016 /* AGBInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000017 /* AGBInfo.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		AGBK001000000000000017 /* AGBInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = AGBK002000000000000018 /* AGBInfo.m */; };
 		TST001000000000000001 /* AppGroupBrowserKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AGBK003000000000000001 /* AppGroupBrowserKit.framework */; };
 		TST001000000000000002 /* AppGroupBrowserKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TST002000000000000001 /* AppGroupBrowserKitTests.swift */; };
 		TST001000000000000003 /* AppGroupBrowserKitInternalTests.m in Sources */ = {isa = PBXBuildFile; fileRef = TST002000000000000002 /* AppGroupBrowserKitInternalTests.m */; };
@@ -94,8 +94,8 @@
 		AGBK002000000000000014 /* AGBFTPServiceViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AGBFTPServiceViewController.h; sourceTree = "<group>"; };
 		AGBK002000000000000015 /* AGBFTPServiceViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AGBFTPServiceViewController.m; sourceTree = "<group>"; };
 		AGBK002000000000000016 /* AppGroupBrowserKit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppGroupBrowserKit.h; sourceTree = "<group>"; };
-		AGBK002000000000000017 /* AGBSDKInfo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AGBSDKInfo.h; sourceTree = "<group>"; };
-		AGBK002000000000000018 /* AGBSDKInfo.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AGBSDKInfo.m; sourceTree = "<group>"; };
+		AGBK002000000000000017 /* AGBInfo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AGBInfo.h; sourceTree = "<group>"; };
+		AGBK002000000000000018 /* AGBInfo.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AGBInfo.m; sourceTree = "<group>"; };
 		AGBK003000000000000001 /* AppGroupBrowserKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = AppGroupBrowserKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		TST002000000000000001 /* AppGroupBrowserKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupBrowserKitTests.swift; sourceTree = "<group>"; };
 		TST002000000000000002 /* AppGroupBrowserKitInternalTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppGroupBrowserKitInternalTests.m; sourceTree = "<group>"; };
@@ -201,8 +201,8 @@
 				AGBK002000000000000013 /* AGBFTPService.m */,
 				AGBK002000000000000014 /* AGBFTPServiceViewController.h */,
 				AGBK002000000000000015 /* AGBFTPServiceViewController.m */,
-				AGBK002000000000000017 /* AGBSDKInfo.h */,
-				AGBK002000000000000018 /* AGBSDKInfo.m */,
+				AGBK002000000000000017 /* AGBInfo.h */,
+				AGBK002000000000000018 /* AGBInfo.m */,
 				AGBK002000000000000005 /* AGBSimpleReadingVC.swift */,
 				AGBK002000000000000011 /* AGBSimpleImageVC.swift */,
 				AGBK002000000000000006 /* UIImage+AGBK.swift */,
@@ -240,7 +240,7 @@
 				AGBK00100000000000000F /* AGBKUtilities.h in Headers */,
 				AGBK001000000000000010 /* AGBKImageUtil.h in Headers */,
 				AGBK001000000000000014 /* AGBFTPService.h in Headers */,
-				AGBK001000000000000016 /* AGBSDKInfo.h in Headers */,
+				AGBK001000000000000016 /* AGBInfo.h in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -391,7 +391,7 @@
 				AGBK001000000000000004 /* AGBKImageUtil.m in Sources */,
 				AGBK001000000000000012 /* AGBFTPService.m in Sources */,
 				AGBK001000000000000013 /* AGBFTPServiceViewController.m in Sources */,
-				AGBK001000000000000017 /* AGBSDKInfo.m in Sources */,
+				AGBK001000000000000017 /* AGBInfo.m in Sources */,
 				AGBK001000000000000005 /* AGBSimpleReadingVC.swift in Sources */,
 				AGBK001000000000000006 /* UIImage+AGBK.swift in Sources */,
 				AGBK001000000000000011 /* AGBSimpleImageVC.swift in Sources */,

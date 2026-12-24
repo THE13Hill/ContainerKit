@@ -6,20 +6,20 @@
 import XCTest
 @testable import AppGroupBrowserKit
 
-// MARK: - AGBSDKInfo Tests
+// MARK: - AGBInfo Tests
 
-final class AGBSDKInfoTests: XCTestCase {
+final class AGBInfoTests: XCTestCase {
 
     func testVersion_returnsCurrentSDKVersion() {
-        XCTAssertEqual(AGBSDKInfo.version(), "0.9")
+        XCTAssertEqual(AGBInfo.version(), "0.9")
     }
 
     func testVersionText_returnsDisplayString() {
-        XCTAssertEqual(AGBSDKInfo.versionText(), "AppGroupBrowserKit 0.9")
+        XCTAssertEqual(AGBInfo.versionText(), "AppGroupBrowserKit 0.9")
     }
 
     func testBuild_returnsCurrentBuildNumber() {
-        XCTAssertEqual(AGBSDKInfo.build(), "1")
+        XCTAssertEqual(AGBInfo.build(), "1")
     }
 }
 

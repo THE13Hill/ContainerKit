@@ -1,23 +1,23 @@
 //
-//  AGBSDKInfo.m
+//  AGBInfo.m
 //  AppGroupBrowserKit
 //
 
-#import "AGBSDKInfo.h"
+#import "AGBInfo.h"
 
-static NSString * const AGBSDKInfoFallbackVersion = @"0.9";
+static NSString * const AGBInfoFallbackVersion = @"0.9";
 
-@interface AGBSDKInfo ()
+@interface AGBInfo ()
 
 + (NSBundle *)_frameworkBundle;
 
 @end
 
-@implementation AGBSDKInfo
+@implementation AGBInfo
 
 + (NSString *)version {
     NSString *version = [[self _frameworkBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
-    return version.length ? version : AGBSDKInfoFallbackVersion;
+    return version.length ? version : AGBInfoFallbackVersion;
 }
 
 + (NSString *)build {
@@ -30,7 +30,7 @@ static NSString * const AGBSDKInfoFallbackVersion = @"0.9";
 }
 
 + (NSBundle *)_frameworkBundle {
-    return [NSBundle bundleForClass:[AGBSDKInfo class]];
+    return [NSBundle bundleForClass:[AGBInfo class]];
 }
 
 @end

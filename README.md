@@ -81,7 +81,7 @@ browser.appGroupIdentifier = @"group.com.your.app";
 | `isAppSpace` | `YES` shows the app's Documents directory; `NO` uses the App Group container |
 | `appGroupIdentifier` | Required when `isAppSpace == NO` |
 | `selecteIndex:` | Selects a visible row programmatically |
-| `AGBSDKInfo` | `version` / `build` / `versionText` from the framework bundle |
+| `AGBInfo` | `version` / `build` / `versionText` from the framework bundle |
 
 ## Mounting it from the desktop
 

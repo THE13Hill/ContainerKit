@@ -1,5 +1,5 @@
 //
-//  AGBSDKInfo.h
+//  AGBInfo.h
 //  AppGroupBrowserKit
 //
 
@@ -7,7 +7,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface AGBSDKInfo : NSObject
+@interface AGBInfo : NSObject
 
 + (NSString *)version;
 + (NSString *)build;

@@ -27,7 +27,7 @@
 
 - Framework marketing version is set to `0.9` through generated Info.plist build settings.
 - Browser main UI and the testing app show the current SDK version.
-- Host apps can read version/build values through `AGBSDKInfo`.
+- Host apps can read version/build values through `AGBInfo`.
 
 ## Public API List
 
@@ -42,7 +42,7 @@ Main browser view controller that host apps present or push.
 - `selecteIndex:`: selects a visible row programmatically.
 - Internal ownership: browsing cells, preview controllers, action buttons, and the FTP panel/service are implementation details behind this view controller.
 
-### `AGBSDKInfo`
+### `AGBInfo`
 
 Framework version/build information backed by the generated Info.plist.
 

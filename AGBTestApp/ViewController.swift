@@ -29,7 +29,7 @@ class ViewController: UIViewController {
 
         let versionLabel = UILabel()
         versionLabel.translatesAutoresizingMaskIntoConstraints = false
-        versionLabel.text = AGBSDKInfo.versionText()
+        versionLabel.text = AGBInfo.versionText()
         versionLabel.textColor = .black
         versionLabel.font = .boldSystemFont(ofSize: 14)
         versionLabel.textAlignment = .center

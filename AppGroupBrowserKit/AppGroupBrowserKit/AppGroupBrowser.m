@@ -8,7 +8,7 @@
 #import "AGBFTPService.h"
 #import "AGBFTPServiceViewController.h"
 #import "AGBKImageUtil.h"
-#import "AGBSDKInfo.h"
+#import "AGBInfo.h"
 // AGBSimpleReadingVC is Swift; we instantiate via runtime to avoid importing the generated Swift header (build order).
 
 @interface AppGroupBrowser () <UITextFieldDelegate> {
@@ -100,7 +100,7 @@
     groupSpaceName.autocapitalizationType = UITextAutocapitalizationTypeNone;
     [topBar addSubview:groupSpaceName];
 
-    NSString *versionTitle = [NSString stringWithFormat:@"v%@", [AGBSDKInfo version]];
+    NSString *versionTitle = [NSString stringWithFormat:@"v%@", [AGBInfo version]];
     refreshEntryBtn = [self _buttonWithTitle:versionTitle fontSize:13 action:@selector(refreshEntryClicked:)];
     [topBar addSubview:refreshEntryBtn];
 

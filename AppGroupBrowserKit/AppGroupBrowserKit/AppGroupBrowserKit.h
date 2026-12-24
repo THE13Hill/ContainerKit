@@ -12,4 +12,4 @@ FOUNDATION_EXPORT double AppGroupBrowserKitVersionNumber;
 FOUNDATION_EXPORT const unsigned char AppGroupBrowserKitVersionString[];
 
 #import <AppGroupBrowserKit/AppGroupBrowser.h>
-#import <AppGroupBrowserKit/AGBSDKInfo.h>
+#import <AppGroupBrowserKit/AGBInfo.h>

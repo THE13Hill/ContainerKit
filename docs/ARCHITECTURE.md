@@ -24,7 +24,7 @@ flowchart TB
 | `AGBKUtilities` | Objective-C | Legacy class loading helper. |
 | `AGBFTPService` | Objective-C + C sockets | Browser-internal singleton binary FTP listener and status surface. |
 | `AGBFTPServiceViewController` | Objective-C | Themed full-screen FTP configuration panel. |
-| `AGBSDKInfo` | Objective-C | Public framework version/build API backed by the generated Info.plist. |
+| `AGBInfo` | Objective-C | Public framework version/build API backed by the generated Info.plist. |
 
 ## Browser Composition
 
