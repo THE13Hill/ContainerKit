@@ -22,6 +22,28 @@ Thanks for helping improve AppGroupBrowserKit.
 - Update the relevant documentation under [`docs/`](docs/) when behaviour or
   integration steps change.
 
+## Commit messages
+
+Use `[type]: content`, where `type` is exactly one of:
+
+| Type | Use for |
+|---|---|
+| `feat` | New user-visible or public API capability |
+| `fix` | Correcting wrong behaviour |
+| `refactor` | Restructuring without changing behaviour |
+| `docs` | Documentation only |
+| `chore` | Build, tooling, identifiers, dependency housekeeping |
+| `misc` | Anything that genuinely fits nothing above |
+
+Keep `content` short, imperative, and lowercase after the colon. No trailing
+period. Examples:
+
+```
+[fix]: keep listener alive across Wi-Fi handover
+[refactor]: split root resolution out of the browser controller
+[misc]: tidy comment wording in AGBFTPService
+```
+
 ## Pull requests
 
 Keep each pull request focused. Include the validation command and its result,
