@@ -1,0 +1,1297 @@
+//
+//  AGBFTPService.m
+//  AppGroupBrowserKit
+//
+
+#import "AGBFTPService.h"
+
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#include <pthread.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+NSString * const AGBFTPServiceErrorDomain = @"com.example.AppGroupBrowserKit.FTPService";
+
+static const NSUInteger AGBFTPMaxCommandLength = 8192;
+
+typedef NS_ENUM(NSInteger, AGBFTPServiceErrorCode) {
+    AGBFTPServiceErrorAlreadyRunning = 1,
+    AGBFTPServiceErrorInvalidRoot,
+    AGBFTPServiceErrorInvalidCredentials,
+    AGBFTPServiceErrorInvalidPort,
+    AGBFTPServiceErrorSocket
+};
+
+@class AGBFTPClientSession;
+
+@interface AGBFTPService ()
+
+@property (nonatomic, assign, readwrite) AGBFTPServiceState state;
+@property (nonatomic, copy, readwrite, nullable) NSString *serviceIdentifier;
+@property (nonatomic, copy, readwrite, nullable) NSString *rootDirectory;
+@property (nonatomic, copy, readwrite, nullable) NSString *username;
+@property (nonatomic, copy, readwrite, nullable) NSString *password;
+@property (nonatomic, assign, readwrite) NSUInteger port;
+@property (nonatomic, assign, readwrite) uint64_t listenerThreadIdentifier;
+@property (nonatomic, assign) int listenerSocket;
+
+- (void)_listenerThreadMain;
+
+@end
+
+@interface AGBFTPClientSession : NSObject
+
+- (instancetype)initWithSocket:(int)socket
+                 rootDirectory:(NSString *)rootDirectory
+                      username:(NSString *)username
+                      password:(NSString *)password
+             serviceIdentifier:(NSString *)serviceIdentifier;
+- (void)run;
+
+@end
+
+static NSError *AGBFTPError(AGBFTPServiceErrorCode code, NSString *message) {
+    return [NSError errorWithDomain:AGBFTPServiceErrorDomain
+                               code:code
+                           userInfo:@{NSLocalizedDescriptionKey: message ?: @"FTP service error"}];
+}
+
+static NSString *AGBFTPStringFromErrno(NSString *prefix) {
+    NSString *systemMessage = [NSString stringWithUTF8String:strerror(errno)] ?: @"unknown socket error";
+    return [NSString stringWithFormat:@"%@: %@", prefix, systemMessage];
+}
+
+static void AGBFTPSetNoSigPipe(int socket) {
+#ifdef SO_NOSIGPIPE
+    int enabled = 1;
+    setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
+#endif
+}
+
+static void AGBFTPCloseSocket(int *socket) {
+    if (socket && *socket >= 0) {
+        shutdown(*socket, SHUT_RDWR);
+        close(*socket);
+        *socket = -1;
+    }
+}
+
+static BOOL AGBFTPWriteAll(int socket, const void *bytes, size_t length) {
+    const uint8_t *cursor = (const uint8_t *)bytes;
+    size_t remaining = length;
+    while (remaining > 0) {
+        ssize_t sent = send(socket, cursor, remaining, 0);
+        if (sent < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return NO;
+        }
+        if (sent == 0) {
+            return NO;
+        }
+        cursor += sent;
+        remaining -= (size_t)sent;
+    }
+    return YES;
+}
+
+static BOOL AGBFTPWriteData(int socket, NSData *data) {
+    if (!data.length) {
+        return YES;
+    }
+    return AGBFTPWriteAll(socket, data.bytes, data.length);
+}
+
+static BOOL AGBFTPWriteString(int socket, NSString *string) {
+    NSData *data = [string dataUsingEncoding:NSUTF8StringEncoding];
+    return AGBFTPWriteData(socket, data);
+}
+
+static NSString *AGBFTPTrim(NSString *string) {
+    return [string stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+static NSString *AGBFTPNormalizedRootDirectory(NSString *rootDirectory) {
+    return rootDirectory.length ? [rootDirectory stringByStandardizingPath] : @"";
+}
+
+static BOOL AGBFTPServiceStateOccupiesListener(AGBFTPServiceState state) {
+    return state == AGBFTPServiceStateStarting
+        || state == AGBFTPServiceStateRunning
+        || state == AGBFTPServiceStateStopping;
+}
+
+static BOOL AGBFTPServiceStateIsServing(AGBFTPServiceState state) {
+    return state == AGBFTPServiceStateStarting
+        || state == AGBFTPServiceStateRunning;
+}
+
+static BOOL AGBFTPPathIsInsideRoot(NSString *path, NSString *root) {
+    NSString *resolvedRoot = [[root stringByResolvingSymlinksInPath] stringByStandardizingPath];
+    NSString *resolvedPath = [[path stringByResolvingSymlinksInPath] stringByStandardizingPath];
+    if ([resolvedPath isEqualToString:resolvedRoot]) {
+        return YES;
+    }
+    NSString *rootPrefix = [resolvedRoot stringByAppendingString:@"/"];
+    return [resolvedPath hasPrefix:rootPrefix];
+}
+
+static NSString *AGBFTPVirtualPathByNormalizing(NSString *cwd, NSString *path) {
+    NSString *base = cwd.length ? cwd : @"/";
+    NSString *candidate = path.length ? path : base;
+    if (![candidate hasPrefix:@"/"]) {
+        if ([base isEqualToString:@"/"]) {
+            candidate = [@"/" stringByAppendingString:candidate];
+        } else {
+            candidate = [base stringByAppendingPathComponent:candidate];
+        }
+    }
+
+    NSMutableArray<NSString *> *cleanComponents = [NSMutableArray array];
+    for (NSString *component in [candidate componentsSeparatedByString:@"/"]) {
+        if (!component.length || [component isEqualToString:@"."]) {
+            continue;
+        }
+        if ([component isEqualToString:@".."]) {
+            if (cleanComponents.count) {
+                [cleanComponents removeLastObject];
+            }
+            continue;
+        }
+        [cleanComponents addObject:component];
+    }
+
+    if (!cleanComponents.count) {
+        return @"/";
+    }
+    return [@"/" stringByAppendingString:[cleanComponents componentsJoinedByString:@"/"]];
+}
+
+static NSString *AGBFTPFileSystemPathForVirtualPath(NSString *root, NSString *virtualPath) {
+    if ([virtualPath isEqualToString:@"/"]) {
+        return root;
+    }
+    NSString *relativePath = [virtualPath substringFromIndex:1];
+    return [root stringByAppendingPathComponent:relativePath];
+}
+
+static NSString *AGBFTPQuotedPath(NSString *path) {
+    return [path stringByReplacingOccurrencesOfString:@"\"" withString:@"\"\""];
+}
+
+static BOOL AGBFTPDirectoryAllowsWriteProbe(NSString *directoryPath) {
+    if (!directoryPath.length) {
+        return NO;
+    }
+
+    NSString *probeName = [NSString stringWithFormat:@".agb_ftp_write_probe_%@", [[NSUUID UUID] UUIDString]];
+    NSString *probePath = [directoryPath stringByAppendingPathComponent:probeName];
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    BOOL created = [fileManager createDirectoryAtPath:probePath
+                          withIntermediateDirectories:NO
+                                           attributes:nil
+                                                error:nil];
+    if (created) {
+        [fileManager removeItemAtPath:probePath error:nil];
+    }
+    return created;
+}
+
+static void *AGBFTPListenerThreadEntry(void *context) {
+    @autoreleasepool {
+        AGBFTPService *service = (__bridge_transfer AGBFTPService *)context;
+        [service _listenerThreadMain];
+    }
+    return NULL;
+}
+
+static void *AGBFTPClientThreadEntry(void *context) {
+    @autoreleasepool {
+        AGBFTPClientSession *session = (__bridge_transfer AGBFTPClientSession *)context;
+        [session run];
+    }
+    return NULL;
+}
+
+NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
+    switch (state) {
+        case AGBFTPServiceStateIdle:
+            return @"idle";
+        case AGBFTPServiceStateStarting:
+            return @"starting";
+        case AGBFTPServiceStateRunning:
+            return @"running";
+        case AGBFTPServiceStateStopping:
+            return @"stopping";
+        case AGBFTPServiceStateFailed:
+            return @"failed";
+    }
+    return @"unknown";
+}
+
+@implementation AGBFTPService
+
++ (instancetype)sharedService {
+    static AGBFTPService *service = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        service = [[AGBFTPService alloc] initPrivate];
+    });
+    return service;
+}
+
+- (instancetype)init {
+    return [AGBFTPService sharedService];
+}
+
+- (instancetype)initPrivate {
+    self = [super init];
+    if (self) {
+        _state = AGBFTPServiceStateIdle;
+        _listenerSocket = -1;
+        _port = 0;
+    }
+    return self;
+}
+
++ (NSString *)defaultUsername {
+    return @"agb";
+}
+
++ (NSString *)defaultPassword {
+    return @"agb";
+}
+
++ (NSUInteger)defaultPort {
+    return 2121;
+}
+
++ (NSArray<NSString *> *)availableIPAddresses {
+    NSMutableOrderedSet<NSString *> *addresses = [NSMutableOrderedSet orderedSet];
+    struct ifaddrs *interfaces = NULL;
+
+    if (getifaddrs(&interfaces) == 0) {
+        for (struct ifaddrs *interface = interfaces; interface != NULL; interface = interface->ifa_next) {
+            if (interface->ifa_addr == NULL) {
+                continue;
+            }
+            if ((interface->ifa_flags & IFF_UP) == 0 || (interface->ifa_flags & IFF_LOOPBACK) != 0) {
+                continue;
+            }
+            if (interface->ifa_addr->sa_family != AF_INET) {
+                continue;
+            }
+
+            char addressBuffer[INET_ADDRSTRLEN] = {0};
+            struct sockaddr_in *address = (struct sockaddr_in *)interface->ifa_addr;
+            const char *result = inet_ntop(AF_INET, &(address->sin_addr), addressBuffer, sizeof(addressBuffer));
+            if (result == NULL || addressBuffer[0] == '\0') {
+                continue;
+            }
+
+            NSString *interfaceName = interface->ifa_name ? [NSString stringWithUTF8String:interface->ifa_name] : @"if";
+            NSString *entry = [NSString stringWithFormat:@"%@: %s", interfaceName, addressBuffer];
+            [addresses addObject:entry];
+        }
+        freeifaddrs(interfaces);
+    }
+
+    if (addresses.count == 0) {
+        [addresses addObject:@"lo0: 127.0.0.1"];
+    }
+    return addresses.array;
+}
+
+- (BOOL)isRunning {
+    @synchronized (self) {
+        return AGBFTPServiceStateOccupiesListener(_state);
+    }
+}
+
+- (BOOL)startWithRootDirectory:(NSString *)rootDirectory
+                      username:(NSString *)username
+                      password:(NSString *)password
+                          port:(NSUInteger)port
+                         error:(NSError * _Nullable __autoreleasing *)error {
+    NSString *normalizedRoot = [AGBFTPNormalizedRootDirectory(rootDirectory) copy];
+    NSString *trimmedUsername = AGBFTPTrim(username ?: @"");
+    NSString *trimmedPassword = password ?: @"";
+
+    @synchronized (self) {
+        if (AGBFTPServiceStateOccupiesListener(_state)) {
+            if (error) {
+                BOOL sameRoot = _rootDirectory.length && [_rootDirectory isEqualToString:normalizedRoot];
+                NSString *message = sameRoot
+                    ? @"FTP service is already running for this root."
+                    : @"FTP service is already running for another browser root. Stop that service or switch roots before starting a new one.";
+                if (_state == AGBFTPServiceStateStopping) {
+                    message = @"FTP service is stopping. Please try again in a moment.";
+                }
+                *error = AGBFTPError(AGBFTPServiceErrorAlreadyRunning, message);
+            }
+            return NO;
+        }
+        _state = AGBFTPServiceStateStarting;
+    }
+
+    BOOL isDirectory = NO;
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    if (!normalizedRoot.length
+        || ![fileManager fileExistsAtPath:normalizedRoot isDirectory:&isDirectory]
+        || !isDirectory
+        || !AGBFTPDirectoryAllowsWriteProbe(normalizedRoot)) {
+        @synchronized (self) {
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = AGBFTPError(AGBFTPServiceErrorInvalidRoot, @"FTP root must be an existing writable directory.");
+        }
+        return NO;
+    }
+
+    if (!trimmedUsername.length || !trimmedPassword.length) {
+        @synchronized (self) {
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = AGBFTPError(AGBFTPServiceErrorInvalidCredentials, @"FTP username and password are required.");
+        }
+        return NO;
+    }
+
+    if (port == 0 || port > UINT16_MAX) {
+        @synchronized (self) {
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = AGBFTPError(AGBFTPServiceErrorInvalidPort, @"FTP port must be between 1 and 65535.");
+        }
+        return NO;
+    }
+
+    int listener = socket(AF_INET, SOCK_STREAM, 0);
+    if (listener < 0) {
+        @synchronized (self) {
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = AGBFTPError(AGBFTPServiceErrorSocket, AGBFTPStringFromErrno(@"Unable to create FTP listener socket"));
+        }
+        return NO;
+    }
+
+    AGBFTPSetNoSigPipe(listener);
+    int reuse = 1;
+    setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+
+    struct sockaddr_in address;
+    memset(&address, 0, sizeof(address));
+    address.sin_len = sizeof(address);
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_port = htons((uint16_t)port);
+
+    if (bind(listener, (struct sockaddr *)&address, sizeof(address)) < 0) {
+        NSString *message = AGBFTPStringFromErrno(@"Unable to bind FTP listener socket");
+        close(listener);
+        @synchronized (self) {
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = AGBFTPError(AGBFTPServiceErrorSocket, message);
+        }
+        return NO;
+    }
+
+    if (listen(listener, 8) < 0) {
+        NSString *message = AGBFTPStringFromErrno(@"Unable to listen on FTP socket");
+        close(listener);
+        @synchronized (self) {
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = AGBFTPError(AGBFTPServiceErrorSocket, message);
+        }
+        return NO;
+    }
+
+    socklen_t addressLength = sizeof(address);
+    if (getsockname(listener, (struct sockaddr *)&address, &addressLength) == 0) {
+        port = ntohs(address.sin_port);
+    }
+
+    NSString *identifier = [[NSUUID UUID] UUIDString];
+    @synchronized (self) {
+        _listenerSocket = listener;
+        _rootDirectory = [normalizedRoot copy];
+        _username = [trimmedUsername copy];
+        _password = [trimmedPassword copy];
+        _port = port;
+        _serviceIdentifier = [identifier copy];
+        _listenerThreadIdentifier = 0;
+        _state = AGBFTPServiceStateRunning;
+    }
+
+    pthread_t thread;
+    void *threadContext = (__bridge_retained void *)self;
+    int result = pthread_create(&thread, NULL, AGBFTPListenerThreadEntry, threadContext);
+    if (result != 0) {
+        CFRelease(threadContext);
+        AGBFTPCloseSocket(&listener);
+        @synchronized (self) {
+            _listenerSocket = -1;
+            _rootDirectory = nil;
+            _username = nil;
+            _password = nil;
+            _port = 0;
+            _serviceIdentifier = nil;
+            _listenerThreadIdentifier = 0;
+            _state = AGBFTPServiceStateIdle;
+        }
+        if (error) {
+            NSString *message = [NSString stringWithFormat:@"Unable to create FTP listener thread: %s", strerror(result)];
+            *error = AGBFTPError(AGBFTPServiceErrorSocket, message);
+        }
+        return NO;
+    }
+    pthread_detach(thread);
+
+    return YES;
+}
+
+- (void)stop {
+    @synchronized (self) {
+        if (_state == AGBFTPServiceStateIdle) {
+            return;
+        }
+        _state = AGBFTPServiceStateStopping;
+        AGBFTPCloseSocket(&_listenerSocket);
+    }
+}
+
+- (BOOL)isServingRootDirectory:(NSString *)rootDirectory {
+    NSString *normalizedRoot = AGBFTPNormalizedRootDirectory(rootDirectory);
+    @synchronized (self) {
+        return AGBFTPServiceStateIsServing(_state)
+            && normalizedRoot.length
+            && [_rootDirectory isEqualToString:normalizedRoot];
+    }
+}
+
+- (BOOL)isRunningForDifferentRootDirectory:(NSString *)rootDirectory {
+    NSString *normalizedRoot = AGBFTPNormalizedRootDirectory(rootDirectory);
+    @synchronized (self) {
+        if (!AGBFTPServiceStateOccupiesListener(_state) || !_rootDirectory.length || !normalizedRoot.length) {
+            return NO;
+        }
+        return ![_rootDirectory isEqualToString:normalizedRoot];
+    }
+}
+
+- (NSDictionary<NSString *, id> *)statusSnapshot {
+    @synchronized (self) {
+        NSMutableDictionary<NSString *, id> *snapshot = [NSMutableDictionary dictionary];
+        snapshot[@"state"] = NSStringFromAGBFTPServiceState(_state);
+        snapshot[@"isRunning"] = @([self isRunning]);
+        snapshot[@"port"] = @(_port);
+        snapshot[@"listenerThreadIdentifier"] = @(_listenerThreadIdentifier);
+        if (_serviceIdentifier.length) {
+            snapshot[@"serviceIdentifier"] = _serviceIdentifier;
+        }
+        if (_rootDirectory.length) {
+            snapshot[@"rootDirectory"] = _rootDirectory;
+        }
+        if (_username.length) {
+            snapshot[@"username"] = _username;
+        }
+        return [snapshot copy];
+    }
+}
+
+- (void)_listenerThreadMain {
+    uint64_t threadIdentifier = 0;
+    pthread_threadid_np(NULL, &threadIdentifier);
+
+    @synchronized (self) {
+        _listenerThreadIdentifier = threadIdentifier;
+    }
+
+    while (YES) {
+        int listener = -1;
+        NSString *root = nil;
+        NSString *username = nil;
+        NSString *password = nil;
+        NSString *identifier = nil;
+
+        @synchronized (self) {
+            if (_state != AGBFTPServiceStateRunning || _listenerSocket < 0) {
+                break;
+            }
+            listener = _listenerSocket;
+            root = [_rootDirectory copy];
+            username = [_username copy];
+            password = [_password copy];
+            identifier = [_serviceIdentifier copy];
+        }
+
+        struct sockaddr_in clientAddress;
+        socklen_t clientAddressLength = sizeof(clientAddress);
+        int client = accept(listener, (struct sockaddr *)&clientAddress, &clientAddressLength);
+        if (client < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            break;
+        }
+
+        AGBFTPSetNoSigPipe(client);
+        AGBFTPClientSession *session = [[AGBFTPClientSession alloc] initWithSocket:client
+                                                                     rootDirectory:root
+                                                                          username:username
+                                                                          password:password
+                                                                 serviceIdentifier:identifier];
+        pthread_t clientThread;
+        void *clientContext = (__bridge_retained void *)session;
+        int result = pthread_create(&clientThread, NULL, AGBFTPClientThreadEntry, clientContext);
+        if (result == 0) {
+            pthread_detach(clientThread);
+        } else {
+            CFRelease(clientContext);
+            close(client);
+        }
+    }
+
+    @synchronized (self) {
+        if (_listenerSocket >= 0) {
+            AGBFTPCloseSocket(&_listenerSocket);
+        }
+        _rootDirectory = nil;
+        _username = nil;
+        _password = nil;
+        _port = 0;
+        _serviceIdentifier = nil;
+        _listenerThreadIdentifier = 0;
+        _state = AGBFTPServiceStateIdle;
+    }
+}
+
+@end
+
+@interface AGBFTPClientSession ()
+
+@property (nonatomic, assign) int controlSocket;
+@property (nonatomic, assign) int passiveSocket;
+@property (nonatomic, copy) NSString *rootDirectory;
+@property (nonatomic, copy) NSString *username;
+@property (nonatomic, copy) NSString *password;
+@property (nonatomic, copy) NSString *serviceIdentifier;
+@property (nonatomic, copy) NSString *cwd;
+@property (nonatomic, assign) BOOL userAccepted;
+@property (nonatomic, assign) BOOL authenticated;
+@property (nonatomic, assign) BOOL binaryMode;
+@property (nonatomic, assign) BOOL shouldClose;
+@property (nonatomic, copy, nullable) NSString *renameFromPath;
+
+@end
+
+@implementation AGBFTPClientSession
+
+- (instancetype)initWithSocket:(int)socket
+                 rootDirectory:(NSString *)rootDirectory
+                      username:(NSString *)username
+                      password:(NSString *)password
+             serviceIdentifier:(NSString *)serviceIdentifier {
+    self = [super init];
+    if (self) {
+        _controlSocket = socket;
+        _passiveSocket = -1;
+        _rootDirectory = [[[rootDirectory stringByResolvingSymlinksInPath] stringByStandardizingPath] copy];
+        _username = [username copy];
+        _password = [password copy];
+        _serviceIdentifier = [serviceIdentifier copy];
+        _cwd = @"/";
+        _binaryMode = YES;
+    }
+    return self;
+}
+
+- (void)dealloc {
+    AGBFTPCloseSocket(&_passiveSocket);
+    AGBFTPCloseSocket(&_controlSocket);
+}
+
+- (void)run {
+    [self _sendReply:220 message:[NSString stringWithFormat:@"AppGroupBrowserKit FTP ready (%@)", _serviceIdentifier]];
+
+    while (!_shouldClose) {
+        NSString *line = [self _readLine];
+        if (!line) {
+            break;
+        }
+        [self _handleCommandLine:line];
+    }
+}
+
+- (NSString *)_readLine {
+    NSMutableData *data = [NSMutableData data];
+    while (data.length < AGBFTPMaxCommandLength) {
+        char byte = 0;
+        ssize_t readCount = recv(_controlSocket, &byte, 1, 0);
+        if (readCount < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return nil;
+        }
+        if (readCount == 0) {
+            return nil;
+        }
+        if (byte == '\n') {
+            break;
+        }
+        if (byte != '\r') {
+            [data appendBytes:&byte length:1];
+        }
+    }
+
+    NSString *line = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    if (!line) {
+        line = [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
+    }
+    return line ?: @"";
+}
+
+- (void)_sendReply:(NSInteger)code message:(NSString *)message {
+    NSString *line = [NSString stringWithFormat:@"%ld %@\r\n", (long)code, message ?: @""];
+    AGBFTPWriteString(_controlSocket, line);
+}
+
+- (void)_sendRaw:(NSString *)string {
+    AGBFTPWriteString(_controlSocket, string);
+}
+
+- (void)_handleCommandLine:(NSString *)line {
+    NSString *trimmedLine = AGBFTPTrim(line);
+    if (!trimmedLine.length) {
+        return;
+    }
+
+    NSRange whitespaceRange = [trimmedLine rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *command = nil;
+    NSString *argument = @"";
+    if (whitespaceRange.location == NSNotFound) {
+        command = [trimmedLine uppercaseString];
+    } else {
+        command = [[trimmedLine substringToIndex:whitespaceRange.location] uppercaseString];
+        argument = AGBFTPTrim([trimmedLine substringFromIndex:NSMaxRange(whitespaceRange)]);
+    }
+
+    if ([command isEqualToString:@"QUIT"]) {
+        [self _sendReply:221 message:@"Goodbye."];
+        _shouldClose = YES;
+        return;
+    }
+
+    if ([command isEqualToString:@"NOOP"]) {
+        [self _sendReply:200 message:@"OK."];
+        return;
+    }
+
+    if ([command isEqualToString:@"SYST"]) {
+        [self _sendReply:215 message:@"UNIX Type: L8"];
+        return;
+    }
+
+    if ([command isEqualToString:@"FEAT"]) {
+        [self _sendRaw:@"211-Features\r\n EPSV\r\n PASV\r\n SIZE\r\n MDTM\r\n UTF8\r\n211 End\r\n"];
+        return;
+    }
+
+    if ([command isEqualToString:@"USER"]) {
+        _userAccepted = [argument isEqualToString:_username];
+        if (_userAccepted) {
+            [self _sendReply:331 message:@"Password required."];
+        } else {
+            [self _sendReply:530 message:@"Invalid username."];
+        }
+        return;
+    }
+
+    if ([command isEqualToString:@"PASS"]) {
+        if (_userAccepted && [argument isEqualToString:_password]) {
+            _authenticated = YES;
+            [self _sendReply:230 message:@"Logged in."];
+        } else {
+            _authenticated = NO;
+            [self _sendReply:530 message:@"Invalid password."];
+        }
+        return;
+    }
+
+    if (!_authenticated) {
+        [self _sendReply:530 message:@"Please login with USER and PASS."];
+        return;
+    }
+
+    if ([command isEqualToString:@"PWD"] || [command isEqualToString:@"XPWD"]) {
+        [self _sendReply:257 message:[NSString stringWithFormat:@"\"%@\" is the current directory.", AGBFTPQuotedPath(_cwd)]];
+    } else if ([command isEqualToString:@"CWD"]) {
+        [self _handleCWD:argument];
+    } else if ([command isEqualToString:@"CDUP"]) {
+        [self _handleCWD:@".."];
+    } else if ([command isEqualToString:@"TYPE"]) {
+        [self _handleTYPE:argument];
+    } else if ([command isEqualToString:@"MODE"]) {
+        if ([[argument uppercaseString] isEqualToString:@"S"]) {
+            [self _sendReply:200 message:@"Stream mode accepted."];
+        } else {
+            [self _sendReply:504 message:@"Only stream mode is supported."];
+        }
+    } else if ([command isEqualToString:@"STRU"]) {
+        if ([[argument uppercaseString] isEqualToString:@"F"]) {
+            [self _sendReply:200 message:@"File structure accepted."];
+        } else {
+            [self _sendReply:504 message:@"Only file structure is supported."];
+        }
+    } else if ([command isEqualToString:@"PASV"]) {
+        [self _openPassiveSocketUsingExtendedReply:NO];
+    } else if ([command isEqualToString:@"EPSV"]) {
+        [self _openPassiveSocketUsingExtendedReply:YES];
+    } else if ([command isEqualToString:@"LIST"]) {
+        [self _handleLIST:argument namesOnly:NO];
+    } else if ([command isEqualToString:@"NLST"]) {
+        [self _handleLIST:argument namesOnly:YES];
+    } else if ([command isEqualToString:@"RETR"]) {
+        [self _handleRETR:argument];
+    } else if ([command isEqualToString:@"STOR"]) {
+        [self _handleSTOR:argument append:NO];
+    } else if ([command isEqualToString:@"APPE"]) {
+        [self _handleSTOR:argument append:YES];
+    } else if ([command isEqualToString:@"DELE"]) {
+        [self _handleDELE:argument];
+    } else if ([command isEqualToString:@"MKD"]) {
+        [self _handleMKD:argument];
+    } else if ([command isEqualToString:@"RMD"]) {
+        [self _handleRMD:argument];
+    } else if ([command isEqualToString:@"RNFR"]) {
+        [self _handleRNFR:argument];
+    } else if ([command isEqualToString:@"RNTO"]) {
+        [self _handleRNTO:argument];
+    } else if ([command isEqualToString:@"SIZE"]) {
+        [self _handleSIZE:argument];
+    } else if ([command isEqualToString:@"MDTM"]) {
+        [self _handleMDTM:argument];
+    } else if ([command isEqualToString:@"OPTS"]) {
+        [self _sendReply:200 message:@"OK."];
+    } else {
+        [self _sendReply:502 message:@"Command not implemented."];
+    }
+}
+
+- (void)_handleTYPE:(NSString *)argument {
+    NSString *type = [[argument uppercaseString] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if ([type isEqualToString:@"I"] || [type isEqualToString:@"L 8"]) {
+        _binaryMode = YES;
+        [self _sendReply:200 message:@"Binary mode accepted."];
+    } else {
+        _binaryMode = YES;
+        [self _sendReply:504 message:@"Only binary mode is supported."];
+    }
+}
+
+- (void)_handleCWD:(NSString *)argument {
+    NSString *virtualPath = nil;
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:&virtualPath
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"Directory unavailable."];
+        return;
+    }
+
+    BOOL isDirectory = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] && isDirectory) {
+        _cwd = [virtualPath copy];
+        [self _sendReply:250 message:@"Directory changed."];
+    } else {
+        [self _sendReply:550 message:@"Not a directory."];
+    }
+}
+
+- (BOOL)_openPassiveSocketUsingExtendedReply:(BOOL)usesExtendedReply {
+    AGBFTPCloseSocket(&_passiveSocket);
+
+    // PASV and EPSV use the same passive data listener here. This SDK is IPv4-only,
+    // so the FTP command only changes whether the control reply is 227 or 229.
+    int passive = socket(AF_INET, SOCK_STREAM, 0);
+    if (passive < 0) {
+        [self _sendReply:425 message:@"Unable to create passive socket."];
+        return NO;
+    }
+
+    AGBFTPSetNoSigPipe(passive);
+    int reuse = 1;
+    setsockopt(passive, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+
+    struct sockaddr_in address;
+    memset(&address, 0, sizeof(address));
+    address.sin_len = sizeof(address);
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_port = htons(0);
+
+    if (bind(passive, (struct sockaddr *)&address, sizeof(address)) < 0
+        || listen(passive, 1) < 0) {
+        close(passive);
+        [self _sendReply:425 message:@"Unable to open passive socket."];
+        return NO;
+    }
+
+    socklen_t addressLength = sizeof(address);
+    if (getsockname(passive, (struct sockaddr *)&address, &addressLength) != 0) {
+        close(passive);
+        [self _sendReply:425 message:@"Unable to inspect passive socket."];
+        return NO;
+    }
+
+    _passiveSocket = passive;
+    uint16_t port = ntohs(address.sin_port);
+    if (usesExtendedReply) {
+        [self _sendReply:229 message:[NSString stringWithFormat:@"Entering Extended Passive Mode (|||%u|).", port]];
+        return YES;
+    }
+
+    struct sockaddr_in localAddress;
+    memset(&localAddress, 0, sizeof(localAddress));
+    socklen_t localAddressLength = sizeof(localAddress);
+    getsockname(_controlSocket, (struct sockaddr *)&localAddress, &localAddressLength);
+    uint32_t ip = ntohl(localAddress.sin_addr.s_addr);
+    if (ip == 0) {
+        ip = 0x7F000001;
+    }
+
+    NSString *message = [NSString stringWithFormat:@"Entering Passive Mode (%u,%u,%u,%u,%u,%u).",
+                         (ip >> 24) & 0xFF,
+                         (ip >> 16) & 0xFF,
+                         (ip >> 8) & 0xFF,
+                         ip & 0xFF,
+                         (port >> 8) & 0xFF,
+                         port & 0xFF];
+    [self _sendReply:227 message:message];
+    return YES;
+}
+
+- (int)_acceptDataSocketAfterPreliminaryReply:(NSString *)reply {
+    if (_passiveSocket < 0) {
+        [self _sendReply:425 message:@"Use PASV or EPSV first."];
+        return -1;
+    }
+
+    [self _sendReply:150 message:reply ?: @"Opening binary data connection."];
+
+    struct sockaddr_in dataAddress;
+    socklen_t dataAddressLength = sizeof(dataAddress);
+    int dataSocket = accept(_passiveSocket, (struct sockaddr *)&dataAddress, &dataAddressLength);
+    AGBFTPCloseSocket(&_passiveSocket);
+    if (dataSocket < 0) {
+        [self _sendReply:425 message:@"Unable to accept data connection."];
+        return -1;
+    }
+
+    AGBFTPSetNoSigPipe(dataSocket);
+    return dataSocket;
+}
+
+- (void)_handleLIST:(NSString *)argument namesOnly:(BOOL)namesOnly {
+    NSString *listArgument = [self _pathArgumentByRemovingListOptions:argument];
+    NSString *virtualPath = nil;
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:listArgument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:&virtualPath
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"Path unavailable."];
+        return;
+    }
+
+    int dataSocket = [self _acceptDataSocketAfterPreliminaryReply:@"Opening binary directory listing."];
+    if (dataSocket < 0) {
+        return;
+    }
+
+    BOOL sent = [self _sendListingForFileSystemPath:fileSystemPath namesOnly:namesOnly dataSocket:dataSocket];
+    close(dataSocket);
+    [self _sendReply:(sent ? 226 : 451) message:(sent ? @"Transfer complete." : @"Unable to send directory listing.")];
+}
+
+- (void)_handleRETR:(NSString *)argument {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"File unavailable."];
+        return;
+    }
+
+    BOOL isDirectory = NO;
+    if (![[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] || isDirectory) {
+        [self _sendReply:550 message:@"Not a readable file."];
+        return;
+    }
+
+    int file = open([fileSystemPath fileSystemRepresentation], O_RDONLY);
+    if (file < 0) {
+        [self _sendReply:550 message:@"Unable to open file."];
+        return;
+    }
+
+    int dataSocket = [self _acceptDataSocketAfterPreliminaryReply:@"Opening binary file transfer."];
+    if (dataSocket < 0) {
+        close(file);
+        return;
+    }
+
+    BOOL ok = YES;
+    uint8_t buffer[64 * 1024];
+    while (YES) {
+        ssize_t count = read(file, buffer, sizeof(buffer));
+        if (count < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            ok = NO;
+            break;
+        }
+        if (count == 0) {
+            break;
+        }
+        if (!AGBFTPWriteAll(dataSocket, buffer, (size_t)count)) {
+            ok = NO;
+            break;
+        }
+    }
+
+    close(file);
+    close(dataSocket);
+    [self _sendReply:(ok ? 226 : 426) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
+}
+
+- (void)_handleSTOR:(NSString *)argument append:(BOOL)append {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:NO
+                 forWriteTarget:YES
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"File target unavailable."];
+        return;
+    }
+
+    int flags = O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC);
+    int file = open([fileSystemPath fileSystemRepresentation], flags, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+    if (file < 0) {
+        [self _sendReply:550 message:@"Unable to open target file."];
+        return;
+    }
+
+    int dataSocket = [self _acceptDataSocketAfterPreliminaryReply:@"Opening binary upload."];
+    if (dataSocket < 0) {
+        close(file);
+        return;
+    }
+
+    BOOL ok = YES;
+    uint8_t buffer[64 * 1024];
+    while (YES) {
+        ssize_t count = recv(dataSocket, buffer, sizeof(buffer), 0);
+        if (count < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            ok = NO;
+            break;
+        }
+        if (count == 0) {
+            break;
+        }
+        const uint8_t *cursor = buffer;
+        ssize_t remaining = count;
+        while (remaining > 0) {
+            ssize_t written = write(file, cursor, (size_t)remaining);
+            if (written < 0) {
+                if (errno == EINTR) {
+                    continue;
+                }
+                ok = NO;
+                break;
+            }
+            cursor += written;
+            remaining -= written;
+        }
+        if (!ok) {
+            break;
+        }
+    }
+
+    close(file);
+    close(dataSocket);
+    [self _sendReply:(ok ? 226 : 426) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
+}
+
+- (void)_handleDELE:(NSString *)argument {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"File unavailable."];
+        return;
+    }
+
+    BOOL isDirectory = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] && !isDirectory
+        && [[NSFileManager defaultManager] removeItemAtPath:fileSystemPath error:nil]) {
+        [self _sendReply:250 message:@"File deleted."];
+    } else {
+        [self _sendReply:550 message:@"Unable to delete file."];
+    }
+}
+
+- (void)_handleMKD:(NSString *)argument {
+    NSString *virtualPath = nil;
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:NO
+                 forWriteTarget:YES
+                    virtualPath:&virtualPath
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"Directory target unavailable."];
+        return;
+    }
+
+    NSError *error = nil;
+    if ([[NSFileManager defaultManager] createDirectoryAtPath:fileSystemPath
+                                  withIntermediateDirectories:NO
+                                                   attributes:nil
+                                                        error:&error]) {
+        [self _sendReply:257 message:[NSString stringWithFormat:@"\"%@\" directory created.", AGBFTPQuotedPath(virtualPath)]];
+    } else {
+        [self _sendReply:550 message:@"Unable to create directory."];
+    }
+}
+
+- (void)_handleRMD:(NSString *)argument {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"Directory unavailable."];
+        return;
+    }
+
+    BOOL isDirectory = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] && isDirectory
+        && [[NSFileManager defaultManager] removeItemAtPath:fileSystemPath error:nil]) {
+        [self _sendReply:250 message:@"Directory removed."];
+    } else {
+        [self _sendReply:550 message:@"Unable to remove directory."];
+    }
+}
+
+- (void)_handleRNFR:(NSString *)argument {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"Rename source unavailable."];
+        return;
+    }
+    _renameFromPath = fileSystemPath;
+    [self _sendReply:350 message:@"Ready for RNTO."];
+}
+
+- (void)_handleRNTO:(NSString *)argument {
+    if (!_renameFromPath.length) {
+        [self _sendReply:503 message:@"Use RNFR first."];
+        return;
+    }
+
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:NO
+                 forWriteTarget:YES
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        _renameFromPath = nil;
+        [self _sendReply:550 message:@"Rename target unavailable."];
+        return;
+    }
+
+    if ([[NSFileManager defaultManager] moveItemAtPath:_renameFromPath toPath:fileSystemPath error:nil]) {
+        [self _sendReply:250 message:@"Rename complete."];
+    } else {
+        [self _sendReply:550 message:@"Unable to rename item."];
+    }
+    _renameFromPath = nil;
+}
+
+- (void)_handleSIZE:(NSString *)argument {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"File unavailable."];
+        return;
+    }
+
+    NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:fileSystemPath error:nil];
+    if ([attributes[NSFileType] isEqualToString:NSFileTypeRegular]) {
+        [self _sendReply:213 message:[attributes[NSFileSize] stringValue]];
+    } else {
+        [self _sendReply:550 message:@"Not a regular file."];
+    }
+}
+
+- (void)_handleMDTM:(NSString *)argument {
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:argument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:550 message:@"File unavailable."];
+        return;
+    }
+
+    NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:fileSystemPath error:nil];
+    NSDate *date = attributes[NSFileModificationDate];
+    if (!date) {
+        [self _sendReply:550 message:@"Modification time unavailable."];
+        return;
+    }
+
+    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    formatter.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    formatter.dateFormat = @"yyyyMMddHHmmss";
+    [self _sendReply:213 message:[formatter stringFromDate:date]];
+}
+
+- (NSString *)_pathArgumentByRemovingListOptions:(NSString *)argument {
+    NSString *candidate = AGBFTPTrim(argument ?: @"");
+    while ([candidate hasPrefix:@"-"]) {
+        NSRange space = [candidate rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]];
+        if (space.location == NSNotFound) {
+            return @"";
+        }
+        candidate = AGBFTPTrim([candidate substringFromIndex:NSMaxRange(space)]);
+    }
+    return candidate;
+}
+
+- (BOOL)_sendListingForFileSystemPath:(NSString *)fileSystemPath namesOnly:(BOOL)namesOnly dataSocket:(int)dataSocket {
+    BOOL isDirectory = NO;
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    if (![fileManager fileExistsAtPath:fileSystemPath isDirectory:&isDirectory]) {
+        return NO;
+    }
+
+    if (!isDirectory) {
+        NSString *name = [fileSystemPath lastPathComponent];
+        NSString *line = namesOnly ? [name stringByAppendingString:@"\r\n"] : [self _listLineForPath:fileSystemPath displayName:name];
+        return AGBFTPWriteString(dataSocket, line);
+    }
+
+    NSArray<NSString *> *items = [[fileManager contentsOfDirectoryAtPath:fileSystemPath error:nil] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+    for (NSString *item in items) {
+        NSString *childPath = [fileSystemPath stringByAppendingPathComponent:item];
+        if (!AGBFTPPathIsInsideRoot(childPath, _rootDirectory)) {
+            continue;
+        }
+        NSString *line = namesOnly ? [item stringByAppendingString:@"\r\n"] : [self _listLineForPath:childPath displayName:item];
+        if (!AGBFTPWriteString(dataSocket, line)) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+- (NSString *)_listLineForPath:(NSString *)path displayName:(NSString *)displayName {
+    NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil] ?: @{};
+    BOOL isDirectory = [attributes[NSFileType] isEqualToString:NSFileTypeDirectory];
+    unsigned long long size = [attributes[NSFileSize] unsignedLongLongValue];
+    NSDate *date = attributes[NSFileModificationDate] ?: [NSDate dateWithTimeIntervalSince1970:0];
+
+    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    formatter.dateFormat = @"MMM dd HH:mm";
+
+    NSString *permissions = isDirectory ? @"drwxr-xr-x" : @"-rw-r--r--";
+    return [NSString stringWithFormat:@"%@ 1 owner group %12llu %@ %@\r\n",
+            permissions,
+            size,
+            [formatter stringFromDate:date],
+            displayName ?: @""];
+}
+
+- (BOOL)_resolveFTPPath:(NSString *)argument
+    requireExistingPath:(BOOL)requireExistingPath
+         forWriteTarget:(BOOL)forWriteTarget
+            virtualPath:(NSString * _Nullable * _Nullable)virtualPathOut
+         fileSystemPath:(NSString * _Nullable * _Nullable)fileSystemPathOut {
+    NSString *virtualPath = AGBFTPVirtualPathByNormalizing(_cwd, AGBFTPTrim(argument ?: @""));
+    NSString *fileSystemPath = AGBFTPFileSystemPathForVirtualPath(_rootDirectory, virtualPath);
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+
+    BOOL targetExists = [fileManager fileExistsAtPath:fileSystemPath];
+    if (requireExistingPath && !targetExists) {
+        return NO;
+    }
+
+    if (forWriteTarget) {
+        NSString *parentPath = [fileSystemPath stringByDeletingLastPathComponent];
+        BOOL parentIsDirectory = NO;
+        if (![fileManager fileExistsAtPath:parentPath isDirectory:&parentIsDirectory] || !parentIsDirectory) {
+            return NO;
+        }
+        if (!AGBFTPPathIsInsideRoot(parentPath, _rootDirectory)) {
+            return NO;
+        }
+        if (targetExists && !AGBFTPPathIsInsideRoot(fileSystemPath, _rootDirectory)) {
+            return NO;
+        }
+    } else if (!AGBFTPPathIsInsideRoot(fileSystemPath, _rootDirectory)) {
+        return NO;
+    }
+
+    if (virtualPathOut) {
+        *virtualPathOut = virtualPath;
+    }
+    if (fileSystemPathOut) {
+        *fileSystemPathOut = fileSystemPath;
+    }
+    return YES;
+}
+
+@end
