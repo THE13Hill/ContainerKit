@@ -11,6 +11,7 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <pthread.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -21,6 +22,8 @@
 NSString * const AGBFTPServiceErrorDomain = @"com.example.AppGroupBrowserKit.FTPService";
 
 static const NSUInteger AGBFTPMaxCommandLength = 8192;
+static const NSUInteger AGBFTPMaxConcurrentSessions = 5;
+static const int AGBFTPDataConnectionWaitMilliseconds = 5000;
 
 typedef NS_ENUM(NSInteger, AGBFTPServiceErrorCode) {
     AGBFTPServiceErrorAlreadyRunning = 1,
@@ -28,6 +31,12 @@ typedef NS_ENUM(NSInteger, AGBFTPServiceErrorCode) {
     AGBFTPServiceErrorInvalidCredentials,
     AGBFTPServiceErrorInvalidPort,
     AGBFTPServiceErrorSocket
+};
+
+typedef NS_ENUM(NSInteger, AGBFTPAdmissionResult) {
+    AGBFTPAdmissionAccepted = 0,
+    AGBFTPAdmissionBusy,
+    AGBFTPAdmissionNotServing
 };
 
 @class AGBFTPClientSession;
@@ -42,8 +51,12 @@ typedef NS_ENUM(NSInteger, AGBFTPServiceErrorCode) {
 @property (nonatomic, assign, readwrite) NSUInteger port;
 @property (nonatomic, assign, readwrite) uint64_t listenerThreadIdentifier;
 @property (nonatomic, assign) int listenerSocket;
+@property (nonatomic, strong) NSMutableSet<AGBFTPClientSession *> *sessions;
 
 - (void)_listenerThreadMain;
+- (AGBFTPAdmissionResult)_admitSession:(AGBFTPClientSession *)session;
+- (void)_sessionDidFinish:(AGBFTPClientSession *)session;
+- (void)_closeAllSessions;
 
 @end
 
@@ -55,6 +68,12 @@ typedef NS_ENUM(NSInteger, AGBFTPServiceErrorCode) {
                       password:(NSString *)password
              serviceIdentifier:(NSString *)serviceIdentifier;
 - (void)run;
+- (void)requestClose;
+- (void)refuseWithReply:(NSString *)reply;
+
+// This target builds without ARC, and the service is a process-wide singleton, so a
+// plain unretained back pointer is enough and keeps the session free of owner cycles.
+@property (nonatomic, assign) AGBFTPService *service;
 
 @end
 
@@ -208,16 +227,19 @@ static BOOL AGBFTPDirectoryAllowsWriteProbe(NSString *directoryPath) {
 
 static void *AGBFTPListenerThreadEntry(void *context) {
     @autoreleasepool {
-        AGBFTPService *service = (__bridge_transfer AGBFTPService *)context;
+        AGBFTPService *service = (AGBFTPService *)context;
         [service _listenerThreadMain];
+        [service release];
     }
     return NULL;
 }
 
 static void *AGBFTPClientThreadEntry(void *context) {
     @autoreleasepool {
-        AGBFTPClientSession *session = (__bridge_transfer AGBFTPClientSession *)context;
+        AGBFTPClientSession *session = (AGBFTPClientSession *)context;
         [session run];
+        // The listener hands over the +1 it got from -alloc; balance it here.
+        [session release];
     }
     return NULL;
 }
@@ -259,6 +281,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
         _state = AGBFTPServiceStateIdle;
         _listenerSocket = -1;
         _port = 0;
+        _sessions = [[NSMutableSet alloc] init];
     }
     return self;
 }
@@ -314,6 +337,12 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 - (BOOL)isRunning {
     @synchronized (self) {
         return AGBFTPServiceStateOccupiesListener(_state);
+    }
+}
+
+- (NSUInteger)activeSessionCount {
+    @synchronized (self) {
+        return _sessions.count;
     }
 }
 
@@ -442,10 +471,10 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     pthread_t thread;
-    void *threadContext = (__bridge_retained void *)self;
+    void *threadContext = [self retain];
     int result = pthread_create(&thread, NULL, AGBFTPListenerThreadEntry, threadContext);
     if (result != 0) {
-        CFRelease(threadContext);
+        [(AGBFTPService *)threadContext release];
         AGBFTPCloseSocket(&listener);
         @synchronized (self) {
             _listenerSocket = -1;
@@ -476,6 +505,40 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
         _state = AGBFTPServiceStateStopping;
         AGBFTPCloseSocket(&_listenerSocket);
     }
+
+    // Stopping the service must also drop whoever is already connected; otherwise a
+    // client that logged in before the stop keeps reading and writing the container.
+    [self _closeAllSessions];
+}
+
+- (void)_closeAllSessions {
+    NSArray<AGBFTPClientSession *> *sessions = nil;
+    @synchronized (self) {
+        sessions = [_sessions allObjects];
+    }
+
+    for (AGBFTPClientSession *session in sessions) {
+        [session requestClose];
+    }
+}
+
+- (AGBFTPAdmissionResult)_admitSession:(AGBFTPClientSession *)session {
+    @synchronized (self) {
+        if (_state != AGBFTPServiceStateRunning) {
+            return AGBFTPAdmissionNotServing;
+        }
+        if (_sessions.count >= AGBFTPMaxConcurrentSessions) {
+            return AGBFTPAdmissionBusy;
+        }
+        [_sessions addObject:session];
+        return AGBFTPAdmissionAccepted;
+    }
+}
+
+- (void)_sessionDidFinish:(AGBFTPClientSession *)session {
+    @synchronized (self) {
+        [_sessions removeObject:session];
+    }
 }
 
 - (BOOL)isServingRootDirectory:(NSString *)rootDirectory {
@@ -504,6 +567,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
         snapshot[@"isRunning"] = @([self isRunning]);
         snapshot[@"port"] = @(_port);
         snapshot[@"listenerThreadIdentifier"] = @(_listenerThreadIdentifier);
+        snapshot[@"activeSessionCount"] = @(_sessions.count);
         if (_serviceIdentifier.length) {
             snapshot[@"serviceIdentifier"] = _serviceIdentifier;
         }
@@ -559,14 +623,27 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                                                                           username:username
                                                                           password:password
                                                                  serviceIdentifier:identifier];
+        session.service = self;
+
+        AGBFTPAdmissionResult admission = [self _admitSession:session];
+        if (admission != AGBFTPAdmissionAccepted) {
+            NSString *reply = admission == AGBFTPAdmissionBusy
+                ? [NSString stringWithFormat:@"421 Too many concurrent connections (max %lu). Try again later.",
+                   (unsigned long)AGBFTPMaxConcurrentSessions]
+                : @"421 Service is shutting down.";
+            [session refuseWithReply:reply];
+            [session release];
+            continue;
+        }
+
         pthread_t clientThread;
-        void *clientContext = (__bridge_retained void *)session;
-        int result = pthread_create(&clientThread, NULL, AGBFTPClientThreadEntry, clientContext);
+        // The +1 from -alloc moves to the new thread, which releases it after -run.
+        int result = pthread_create(&clientThread, NULL, AGBFTPClientThreadEntry, (void *)session);
         if (result == 0) {
             pthread_detach(clientThread);
         } else {
-            CFRelease(clientContext);
-            close(client);
+            [self _sessionDidFinish:session];
+            [session release];
         }
     }
 
@@ -582,6 +659,10 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
         _listenerThreadIdentifier = 0;
         _state = AGBFTPServiceStateIdle;
     }
+
+    // The listener can also die from an unrecoverable accept error rather than from
+    // -stop, so drain whatever sessions are still attached here as well.
+    [self _closeAllSessions];
 }
 
 @end
@@ -590,6 +671,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 
 @property (nonatomic, assign) int controlSocket;
 @property (nonatomic, assign) int passiveSocket;
+@property (nonatomic, assign) int dataSocket;
 @property (nonatomic, copy) NSString *rootDirectory;
 @property (nonatomic, copy) NSString *username;
 @property (nonatomic, copy) NSString *password;
@@ -614,6 +696,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     if (self) {
         _controlSocket = socket;
         _passiveSocket = -1;
+        _dataSocket = -1;
         _rootDirectory = [[[rootDirectory stringByResolvingSymlinksInPath] stringByStandardizingPath] copy];
         _username = [username copy];
         _password = [password copy];
@@ -625,8 +708,10 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 }
 
 - (void)dealloc {
+    AGBFTPCloseSocket(&_dataSocket);
     AGBFTPCloseSocket(&_passiveSocket);
     AGBFTPCloseSocket(&_controlSocket);
+    [super dealloc];
 }
 
 - (void)run {
@@ -638,6 +723,48 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
             break;
         }
         [self _handleCommandLine:line];
+    }
+
+    // Release descriptors here rather than relying on -dealloc: a long-lived tool that
+    // accepts and drops many connections must not accumulate open sockets.
+    @synchronized (self) {
+        AGBFTPCloseSocket(&_dataSocket);
+        AGBFTPCloseSocket(&_passiveSocket);
+        AGBFTPCloseSocket(&_controlSocket);
+    }
+
+    // Deregister before the thread releases the last reference, so the service never
+    // hands out a dangling session to -stop while this thread is tearing down.
+    [self.service _sessionDidFinish:self];
+}
+
+// Safe to call from any thread: shutdown (not close) wakes a session parked in recv
+// without pulling the descriptor out from under it. -dealloc still owns the close.
+- (void)requestClose {
+    @synchronized (self) {
+        _shouldClose = YES;
+        if (_controlSocket >= 0) {
+            shutdown(_controlSocket, SHUT_RDWR);
+        }
+        // A transfer loops on send/recv; shutting the data channel down turns that loop
+        // into a hard error instead of letting a multi-gigabyte copy finish first.
+        if (_dataSocket >= 0) {
+            shutdown(_dataSocket, SHUT_RDWR);
+        }
+        if (_passiveSocket >= 0) {
+            shutdown(_passiveSocket, SHUT_RDWR);
+        }
+    }
+}
+
+- (void)refuseWithReply:(NSString *)reply {
+    if (_controlSocket >= 0) {
+        NSString *line = [reply hasSuffix:@"\r\n"] ? reply : [reply stringByAppendingString:@"\r\n"];
+        AGBFTPWriteString(_controlSocket, line);
+    }
+    _shouldClose = YES;
+    @synchronized (self) {
+        AGBFTPCloseSocket(&_controlSocket);
     }
 }
 
@@ -696,7 +823,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     if ([command isEqualToString:@"QUIT"]) {
-        [self _sendReply:221 message:@"Goodbye."];
+        [self _sendReply:221 message:@"Goodbye from AGB."];
         _shouldClose = YES;
         return;
     }
@@ -900,6 +1027,32 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 
     [self _sendReply:150 message:reply ?: @"Opening binary data connection."];
 
+    // A client may announce PASV and then never connect the data channel (scanner,
+    // half-open socket, network change). Blocking accept() forever would pin this
+    // thread and descriptor, so wait with a deadline instead.
+    struct pollfd descriptor;
+    memset(&descriptor, 0, sizeof(descriptor));
+    descriptor.fd = _passiveSocket;
+    descriptor.events = POLLIN;
+
+    int ready = 0;
+    while (YES) {
+        ready = poll(&descriptor, 1, AGBFTPDataConnectionWaitMilliseconds);
+        if (ready < 0 && errno == EINTR) {
+            continue;
+        }
+        break;
+    }
+
+    if (ready <= 0) {
+        NSString *message = (ready == 0)
+            ? @"Data connection timed out."
+            : AGBFTPStringFromErrno(@"Unable to wait for data connection");
+        AGBFTPCloseSocket(&_passiveSocket);
+        [self _sendReply:425 message:message];
+        return -1;
+    }
+
     struct sockaddr_in dataAddress;
     socklen_t dataAddressLength = sizeof(dataAddress);
     int dataSocket = accept(_passiveSocket, (struct sockaddr *)&dataAddress, &dataAddressLength);
@@ -910,7 +1063,16 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     AGBFTPSetNoSigPipe(dataSocket);
+    @synchronized (self) {
+        _dataSocket = dataSocket;
+    }
     return dataSocket;
+}
+
+- (void)_closeDataSocket {
+    @synchronized (self) {
+        AGBFTPCloseSocket(&_dataSocket);
+    }
 }
 
 - (void)_handleLIST:(NSString *)argument namesOnly:(BOOL)namesOnly {
@@ -932,7 +1094,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     BOOL sent = [self _sendListingForFileSystemPath:fileSystemPath namesOnly:namesOnly dataSocket:dataSocket];
-    close(dataSocket);
+    [self _closeDataSocket];
     [self _sendReply:(sent ? 226 : 451) message:(sent ? @"Transfer complete." : @"Unable to send directory listing.")];
 }
 
@@ -986,7 +1148,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     close(file);
-    close(dataSocket);
+    [self _closeDataSocket];
     [self _sendReply:(ok ? 226 : 426) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
 }
 
@@ -1048,7 +1210,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     close(file);
-    close(dataSocket);
+    [self _closeDataSocket];
     [self _sendReply:(ok ? 226 : 426) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
 }
 

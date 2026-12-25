@@ -96,8 +96,22 @@ flowchart TD
     Login --> Passive[PASV/EPSV opens data socket]
     Passive --> Transfer[LIST/RETR/STOR/APPE]
     Transfer --> Close[Close data socket]
-    Listener --> Stop[Stop closes listener socket]
+    Listener --> Stop[Stop closes listener and shuts down attached sessions]
 ```
+
+## Concurrency and Limits
+
+Every accepted control connection gets its own `AGBFTPClientSession` on a detached pthread, so several clients (or one client opening parallel connections) can work at once. All mutable state is per session — working directory, login state, pending rename source, and the passive data socket — and each `PASV`/`EPSV` binds an ephemeral port, so two sessions never fight over one data port.
+
+| Limit | Value | Behaviour when hit |
+| --- | --- | --- |
+| Concurrent sessions | 5 | `421 Too many concurrent connections (max 5).` then the connection is closed |
+| Waiting for the passive data connection | 5 s | `425 Data connection timed out.`; the control connection stays usable |
+| Transfers per control connection | 1 | Commands sent during a transfer wait until it finishes |
+
+Transfers run on the session thread, so a stalled download pins that session but never the listener or another session. Clients that want parallel transfers should open a second control connection, which the admission limit allows up to 5 in total.
+
+`ActiveSessionCount` is observable through `AGBFTPService.activeSessionCount` and `statusSnapshot[@"activeSessionCount"]`; the FTP panel renders it as `Clients:`.
 
 ## Root Safety
 
@@ -109,4 +123,10 @@ All FTP paths are normalized against a virtual `/` and mapped under the browser 
 - TLS/FTPS is not implemented.
 - The service is intended for debug/development file movement inside an app sandbox or App Group container.
 - On real devices, the host app owns any required local-network privacy usage strings in its Info.plist.
-- Stopping the listener prevents new connections; already accepted short-lived sessions finish or fail naturally.
+- Stopping the service closes the listener and shuts down every attached session; a client that logged in before the stop cannot keep reading or writing the container. Sessions parked in a passive-data wait are torn down as soon as that wait ends (at most 5 s later).
+
+## Verifying the limits
+
+`scripts/ftp-concurrency-check/run.sh` compiles the service for macOS, starts it on `127.0.0.1:2323` against a temporary root, and drives raw FTP over real sockets. It checks that two sessions can list at the same time on separate passive ports, that the sixth connection is refused with `421`, that a `PASV`-without-connect sequence fails with `425` after about five seconds, that `stop` drops logged-in sessions and aborts an in-flight transfer, and that thirty connect/quit cycles do not leak descriptors.
+
+Simulator XCTest cannot cover these paths, so this script is the practical way to re-check them after touching the socket code.

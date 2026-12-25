@@ -29,6 +29,9 @@ FOUNDATION_EXPORT NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState st
 @property (nonatomic, assign, readonly) NSUInteger port;
 @property (nonatomic, assign, readonly) uint64_t listenerThreadIdentifier;
 
+/// Number of client sessions currently attached, across all control connections.
+@property (nonatomic, assign, readonly) NSUInteger activeSessionCount;
+
 + (instancetype)sharedService;
 + (NSString *)defaultUsername;
 + (NSString *)defaultPassword;

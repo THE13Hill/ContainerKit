@@ -16,6 +16,7 @@
 @property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) UIButton *startButton;
 @property (nonatomic, assign) BOOL previousNavigationBarHidden;
+@property (nonatomic, strong, nullable) NSTimer *statusTicker;
 
 @end
 
@@ -159,11 +160,36 @@
     self.previousNavigationBarHidden = self.navigationController.navigationBarHidden;
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     [self _refreshStatus];
+    [self _startStatusTicker];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
+    [self _stopStatusTicker];
     [self.navigationController setNavigationBarHidden:self.previousNavigationBarHidden animated:animated];
+}
+
+- (void)dealloc {
+    [_statusTicker invalidate];
+    [super dealloc];
+}
+
+- (void)_startStatusTicker {
+    if (_statusTicker) {
+        return;
+    }
+    // Manual reference counting here: the block holds self unretained, and the timer is
+    // always invalidated in -viewWillDisappear and -dealloc, so it cannot outlive us.
+    _statusTicker = [NSTimer scheduledTimerWithTimeInterval:1.0
+                                                    repeats:YES
+                                                      block:^(NSTimer *timer) {
+        [self _refreshStatus];
+    }];
+}
+
+- (void)_stopStatusTicker {
+    [_statusTicker invalidate];
+    _statusTicker = nil;
 }
 
 - (UIButton *)_buttonWithTitle:(NSString *)title fontSize:(CGFloat)fontSize action:(SEL)action {
@@ -322,10 +348,11 @@
         self.startButton.enabled = YES;
         self.startButton.layer.borderColor = [UIColor blackColor].CGColor;
         self.statusLabel.textAlignment = NSTextAlignmentLeft;
-        self.statusLabel.text = [NSString stringWithFormat:@"Status: %@\nIP(s):\n%@\nPort: %@\nThread: %@",
+        self.statusLabel.text = [NSString stringWithFormat:@"Status: %@\nIP(s):\n%@\nPort: %@\nClients: %@\nThread: %@",
                                  status[@"state"] ?: @"running",
                                  [self _availableIPText],
                                  status[@"port"] ?: @"-",
+                                 status[@"activeSessionCount"] ?: @0,
                                  status[@"listenerThreadIdentifier"] ?: @"-"];
     } else if (service.state == AGBFTPServiceStateStopping && statusMatchesCurrentRoot) {
         [self _setConfigurationFieldsEditable:NO];
