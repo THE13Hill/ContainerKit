@@ -71,6 +71,14 @@ same way — `Connection established, waiting for welcome message` then an immed
   dropped. Simulator binaries are ad-hoc signed, so a rebuild can bring the question back.
   `socketfilterfw --getglobalstate` may still report the firewall as disabled while this
   prompt is pending, so trust the dialog rather than the setting.
+
+  The dialog names `CKTestApp.app`, not `Simulator`, because the Simulator is not a virtual
+  machine: each app it hosts is a separate native process under
+  `~/Library/Developer/CoreSimulator/Devices/<UDID>/data/Containers/Bundle/Application/…`,
+  calling the host's socket APIs directly. The firewall keys its decision on one executable
+  and its signature, so there is no "the Simulator as a whole" to grant. Signing the demo
+  with a real development identity keeps the entry stable across rebuilds; an ad-hoc
+  signature changes on every build and re-asks.
 - **Local Network privacy (macOS 15+).** macOS gates traffic to and from non-loopback local
   addresses per application. Grant it under System Settings → Privacy & Security →
   Local Network.
