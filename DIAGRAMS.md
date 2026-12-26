@@ -100,7 +100,7 @@ sequenceDiagram
   Srv->>Disk: write, unlink, mkdir, rmdir, rename
   Srv-->>Client: 226 or 250, or 550 when the file system refuses
 
-  Note over Srv,Client: A stalled data connection times out after 5 s.<br/>At most 5 sessions are admitted; the 6th gets 421.
+  Note over Srv,Client: A stalled data connection times out after 5 s.<br/>At most 5 sessions are admitted - the 6th one gets 421.
 
   Client->>Srv: QUIT
   Srv-->>Client: 221
