@@ -139,7 +139,8 @@ typedef NS_ENUM(NSInteger, CKFTPAdmissionResult) {
                  rootDirectory:(NSString *)rootDirectory
                       username:(NSString *)username
                       password:(NSString *)password
-             serviceIdentifier:(NSString *)serviceIdentifier;
+             serviceIdentifier:(NSString *)serviceIdentifier
+                   peerAddress:(NSString *)peerAddress;
 - (void)run;
 - (void)requestClose;
 - (void)refuseWithReply:(NSString *)reply;
@@ -728,11 +729,15 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         }
 
         CKFTPSetNoSigPipe(client);
+        char peerText[INET_ADDRSTRLEN] = {0};
+        inet_ntop(AF_INET, &clientAddress.sin_addr, peerText, sizeof(peerText));
+        NSString *peer = [NSString stringWithUTF8String:peerText] ?: @"";
         CKFTPClientSession *session = [[CKFTPClientSession alloc] initWithSocket:client
                                                                      rootDirectory:root
                                                                           username:username
                                                                           password:password
-                                                                 serviceIdentifier:identifier];
+                                                                 serviceIdentifier:identifier
+                                                                       peerAddress:peer];
         session.service = self;
 
         CKFTPAdmissionResult admission = [self _admitSession:session];
@@ -791,6 +796,8 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
 @property (nonatomic, assign) BOOL authenticated;
 @property (nonatomic, assign) BOOL binaryMode;
 @property (nonatomic, assign) BOOL shouldClose;
+@property (nonatomic, copy) NSString *peerAddress;
+@property (nonatomic, assign) int lastReadError;
 @property (nonatomic, copy, nullable) NSString *renameFromPath;
 
 @end
@@ -801,9 +808,11 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
                  rootDirectory:(NSString *)rootDirectory
                       username:(NSString *)username
                       password:(NSString *)password
-             serviceIdentifier:(NSString *)serviceIdentifier {
+             serviceIdentifier:(NSString *)serviceIdentifier
+                   peerAddress:(NSString *)peerAddress {
     self = [super init];
     if (self) {
+        _peerAddress = [peerAddress copy];
         _controlSocket = socket;
         _passiveSocket = -1;
         _dataSocket = -1;
@@ -824,10 +833,11 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
 }
 
 - (void)run {
-    [self _sendReply:CODE_SERVICE_READY message:[NSString stringWithFormat:@"Welcome, ContainerKit FTP ready (%@)", _serviceIdentifier]];
-    // One line per connection: without it a client that never receives the greeting leaves no
-    // trace on this side, which is exactly the state that is hardest to diagnose remotely.
-    NSLog(@"[CKFTP] session open (fd=%d, root=%@)", _controlSocket, _rootDirectory);
+    NSString *greeting = [NSString stringWithFormat:@"Welcome, ContainerKit FTP ready (%@)", _serviceIdentifier];
+    BOOL greeted = CKFTPWriteString(_controlSocket, CKFTPReplyLine(CODE_SERVICE_READY, greeting));
+    // One line per connection, carrying everything needed to tell a client that never reached
+    // us from one whose flow was torn down the moment we answered.
+    NSLog(@"[CKFTP] session open (fd=%d peer=%@ greeting=%d)", _controlSocket, _peerAddress, greeted);
 
     while (!_shouldClose) {
         NSString *line = [self _readLine];
@@ -837,7 +847,7 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         [self _handleCommandLine:line];
     }
 
-    NSLog(@"[CKFTP] session closed (fd=%d)", _controlSocket);
+    NSLog(@"[CKFTP] session closed (fd=%d peer=%@ errno=%d %s)", _controlSocket, _peerAddress, _lastReadError, strerror(_lastReadError));
 
     // Release descriptors here rather than relying on -dealloc: a long-lived tool that
     // accepts and drops many connections must not accumulate open sockets.
@@ -891,9 +901,13 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
             if (errno == EINTR) {
                 continue;
             }
+            // Recorded, not swallowed: the difference between "the client hung up" (0) and
+            // "the flow was reset under us" (ECONNRESET) is the whole diagnosis.
+            _lastReadError = errno;
             return nil;
         }
         if (readCount == 0) {
+            _lastReadError = 0;
             return nil;
         }
         if (byte == '\n') {
