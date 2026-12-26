@@ -29,6 +29,7 @@
 		CK001000000000000015 /* ContainerKit.h in Headers */ = {isa = PBXBuildFile; fileRef = CK002000000000000016 /* ContainerKit.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		CK001000000000000016 /* CKInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = CK002000000000000017 /* CKInfo.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		CK001000000000000017 /* CKInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000018 /* CKInfo.m */; };
+		CK001000000000000018 /* CKContainerKitUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000019 /* CKContainerKitUI.swift */; };
 		TST001000000000000001 /* ContainerKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CK003000000000000001 /* ContainerKit.framework */; };
 		TST001000000000000002 /* ContainerKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TST002000000000000001 /* ContainerKitTests.swift */; };
 		TST001000000000000003 /* ContainerKitInternalTests.m in Sources */ = {isa = PBXBuildFile; fileRef = TST002000000000000002 /* ContainerKitInternalTests.m */; };
@@ -96,6 +97,7 @@
 		CK002000000000000016 /* ContainerKit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ContainerKit.h; sourceTree = "<group>"; };
 		CK002000000000000017 /* CKInfo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKInfo.h; sourceTree = "<group>"; };
 		CK002000000000000018 /* CKInfo.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKInfo.m; sourceTree = "<group>"; };
+		CK002000000000000019 /* CKContainerKitUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CKContainerKitUI.swift; sourceTree = "<group>"; };
 		CK003000000000000001 /* ContainerKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ContainerKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		TST002000000000000001 /* ContainerKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContainerKitTests.swift; sourceTree = "<group>"; };
 		TST002000000000000002 /* ContainerKitInternalTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContainerKitInternalTests.m; sourceTree = "<group>"; };
@@ -149,7 +151,7 @@
 			isa = PBXGroup;
 			children = (
 				B7DE2E642F62A59100E8A532 /* ContainerKitTests.xctestplan */,
-				CK005000000000000002 /* ContainerKit */,
+				CK005000000000000002 /* Sources */,
 				TST005000000000000001 /* ContainerKitTests */,
 				B7DE2E6A2F62A61700E8A532 /* CKTestApp */,
 				CK005000000000000003 /* Products */,
@@ -157,13 +159,14 @@
 			);
 			sourceTree = "<group>";
 		};
-		CK005000000000000002 /* ContainerKit */ = {
+		CK005000000000000002 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				CK005000000000000005 /* ContainerKit */,
+				CK005000000000000007 /* ContainerKitUI */,
 				CK005000000000000006 /* Resources */,
 			);
-			path = ContainerKit;
+			path = Sources;
 			sourceTree = "<group>";
 		};
 		CK005000000000000003 /* Products */ = {
@@ -188,26 +191,42 @@
 		CK005000000000000005 /* ContainerKit */ = {
 			isa = PBXGroup;
 			children = (
+				CK005000000000000008 /* include */,
+				CK002000000000000001 /* ContainerBrowser.m */,
+				CK002000000000000002 /* CKBrowserFileCell.m */,
+				CK002000000000000003 /* CKUtilities.m */,
+				CK002000000000000004 /* CKImageUtil.m */,
+				CK002000000000000013 /* CKFTPService.m */,
+				CK002000000000000015 /* CKFTPServiceViewController.m */,
+				CK002000000000000018 /* CKInfo.m */,
+			);
+			path = ContainerKit;
+			sourceTree = "<group>";
+		};
+		CK005000000000000008 /* include */ = {
+			isa = PBXGroup;
+			children = (
 				CK002000000000000016 /* ContainerKit.h */,
 				CK00200000000000000D /* ContainerBrowser.h */,
-				CK002000000000000001 /* ContainerBrowser.m */,
 				CK00200000000000000E /* CKBrowserFileCell.h */,
-				CK002000000000000002 /* CKBrowserFileCell.m */,
 				CK00200000000000000F /* CKUtilities.h */,
-				CK002000000000000003 /* CKUtilities.m */,
 				CK002000000000000010 /* CKImageUtil.h */,
-				CK002000000000000004 /* CKImageUtil.m */,
 				CK002000000000000012 /* CKFTPService.h */,
-				CK002000000000000013 /* CKFTPService.m */,
 				CK002000000000000014 /* CKFTPServiceViewController.h */,
-				CK002000000000000015 /* CKFTPServiceViewController.m */,
 				CK002000000000000017 /* CKInfo.h */,
-				CK002000000000000018 /* CKInfo.m */,
+			);
+			path = include;
+			sourceTree = "<group>";
+		};
+		CK005000000000000007 /* ContainerKitUI */ = {
+			isa = PBXGroup;
+			children = (
+				CK002000000000000019 /* CKContainerKitUI.swift */,
 				CK002000000000000005 /* CKSimpleReadingVC.swift */,
 				CK002000000000000011 /* CKSimpleImageVC.swift */,
 				CK002000000000000006 /* UIImage+CK.swift */,
 			);
-			path = ContainerKit;
+			path = ContainerKitUI;
 			sourceTree = "<group>";
 		};
 		CK005000000000000006 /* Resources */ = {
@@ -215,7 +234,7 @@
 			children = (
 				CK00200000000000000A /* CKAssets.xcassets */,
 			);
-			path = Resources;
+			path = ContainerKit/Resources;
 			sourceTree = "<group>";
 		};
 		TST005000000000000001 /* ContainerKitTests */ = {
@@ -395,6 +414,7 @@
 				CK001000000000000005 /* CKSimpleReadingVC.swift in Sources */,
 				CK001000000000000006 /* UIImage+CK.swift in Sources */,
 				CK001000000000000011 /* CKSimpleImageVC.swift in Sources */,
+				CK001000000000000018 /* CKContainerKitUI.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -642,6 +662,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(SRCROOT)/Sources/ContainerKit/include",
 					"$(DERIVED_FILE_DIR)",
 					"$(BUILD_DIR)/Intermediates.noindex/$(PROJECT_NAME).build/$(CONFIGURATION)-$(SDK)/$(PROJECT_NAME).build/Objects-normal/$(CURRENT_ARCH)",
 				);
@@ -681,6 +702,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(SRCROOT)/Sources/ContainerKit/include",
 					"$(DERIVED_FILE_DIR)",
 					"$(BUILD_DIR)/Intermediates.noindex/$(PROJECT_NAME).build/$(CONFIGURATION)-$(SDK)/$(PROJECT_NAME).build/Objects-normal/$(CURRENT_ARCH)",
 				);

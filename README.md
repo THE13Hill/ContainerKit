@@ -88,10 +88,32 @@ unreachable at `192.168.x.x`. Test the address you intend to hand out.
 
 ## Install
 
+### Swift Package Manager
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/<you>/ContainerKit.git", from: "0.9.0")
+]
+```
+
+Then add the `ContainerKit` product to your target. The package publishes one product made of
+two targets — `ContainerKit` (Objective-C) and `ContainerKitUI` (Swift) — because SwiftPM does
+not allow a single target to mix the two languages. You still `import ContainerKit`; the split
+is invisible to the caller.
+
+`CKAssets.xcassets` ships as `ContainerKit_ContainerKit.bundle` under SwiftPM, so an embedded
+binary must copy that bundle into the app. `CKContainerKitBundle()` finds it either way, so
+code that loads images through the framework keeps working in both layouts.
+
+### Xcode project
+
 1. Add `ContainerKit.xcodeproj` to your workspace, or drag it into your
    app project.
 2. In the app target: **General → Frameworks, Libraries, and Embedded Content**
    → **+** → add **ContainerKit.framework**, set to **Embed & Sign**.
+
+Both routes compile the same sources under `Sources/`; the Xcode project is kept because it
+carries the demo app and the XCTest targets.
 
 ## Usage
 
@@ -185,6 +207,7 @@ Use a simulator name and runtime that exist on your machine.
 - [`docs/FEATURES.md`](docs/FEATURES.md) — feature-level behaviour
 - [`docs/FTP_SERVICE.md`](docs/FTP_SERVICE.md) — the embedded server's design
 - [`docs/LAYOUT_NOTES.md`](docs/LAYOUT_NOTES.md) — why some views use struts and springs
+- [`docs/SPM_AND_MLSD.md`](docs/SPM_AND_MLSD.md) — step-by-step record of the SwiftPM package and the `MLSD`/`OPTS` work
 
 ## Contributing
 

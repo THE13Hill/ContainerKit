@@ -4,6 +4,7 @@
 //
 
 #import "CKBrowserFileCell.h"
+#import "CKUtilities.h"
 
 @interface CKBrowserFileCell () {
 
@@ -46,7 +47,7 @@
 }
 
 - (NSBundle *)ck_bundle {
-    return [NSBundle bundleForClass:[CKBrowserFileCell class]];
+    return CKContainerKitBundle();
 }
 
 - (UIImage *)ck_imageNamed:(NSString *)name {

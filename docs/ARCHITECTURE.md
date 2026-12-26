@@ -10,7 +10,48 @@ flowchart TB
     Project --> TestApp[CKTestApp.app]
     Tests -->|hosted by| TestApp
     TestApp -->|embeds| Framework
+
+    Package[Package.swift]
+    Package --> ObjCTarget["ContainerKit target<br/>(Objective-C)"]
+    Package --> SwiftTarget["ContainerKitUI target<br/>(Swift)"]
+    Product["ContainerKit product<br/>(library)"] --> ObjCTarget
+    Product --> SwiftTarget
 ```
+
+## Source Layout
+
+The same files feed both the Xcode project and the SwiftPM package, so the on-disk layout has
+to satisfy both tools:
+
+```
+Sources/
+├── ContainerKit/            # Objective-C target
+│   ├── include/             # public headers (publicHeadersPath)
+│   │   ├── ContainerKit.h   # umbrella header
+│   │   └── CK*.h
+│   ├── *.m
+│   └── Resources/CKAssets.xcassets
+└── ContainerKitUI/          # Swift target
+    ├── CKContainerKitUI.swift   # link anchor
+    ├── CKSimpleReadingVC.swift
+    ├── CKSimpleImageVC.swift
+    └── UIImage+CK.swift
+```
+
+Three constraints shaped it:
+
+- **One language per target.** SwiftPM refuses a target that mixes `.m` and `.swift`, so the
+  three Swift files live in their own target. The Xcode framework target stays mixed, which is
+  why `CKUtilities.h` exposes `CKContainerKitUILink()` as an ordinary C symbol: the
+  Objective-C code references it, and the reference is what keeps the Swift target linked.
+- **Headers in `include/`.** With `publicHeadersPath: "."` the resources directory sits next
+  to the umbrella header, and SwiftPM rejects that layout
+  (`umbrella header found at … but directories exist next to it`). So headers moved into
+  `include/`, and the Xcode target gained a matching `HEADER_SEARCH_PATHS` entry.
+- **Resources in their own bundle.** `actool` in an Xcode framework compiles the catalog into
+  the `.framework`; SwiftPM copies it to `ContainerKit_ContainerKit.bundle` instead.
+  `CKContainerKitBundle()` probes the class bundle, then the main bundle, then falls back to
+  the class bundle.
 
 ## Framework Modules
 

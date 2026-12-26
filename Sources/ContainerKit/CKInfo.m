@@ -4,6 +4,7 @@
 //
 
 #import "CKInfo.h"
+#import "CKUtilities.h"
 
 static NSString * const CKInfoFallbackVersion = @"0.9";
 
@@ -30,7 +31,7 @@ static NSString * const CKInfoFallbackVersion = @"0.9";
 }
 
 + (NSBundle *)_frameworkBundle {
-    return [NSBundle bundleForClass:[CKInfo class]];
+    return CKContainerKitBundle();
 }
 
 @end

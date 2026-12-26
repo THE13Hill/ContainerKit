@@ -4,6 +4,7 @@
 //
 
 #import "ContainerBrowser.h"
+#import "CKUtilities.h"
 #import "CKBrowserFileCell.h"
 #import "CKFTPService.h"
 #import "CKFTPServiceViewController.h"
@@ -567,7 +568,7 @@
 
 - (UIImage *)_imageNamed:(NSString *)name {
 
-    NSBundle *bundle = [NSBundle bundleForClass:[ContainerBrowser class]];
+    NSBundle *bundle = CKContainerKitBundle();
     return [UIImage imageNamed:name inBundle:bundle compatibleWithTraitCollection:nil];
 }
 
@@ -767,7 +768,7 @@
     NSData *data = [NSData dataWithContentsOfFile:fPath];
     NSString *readStr = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     if (readStr) {
-        Class swiftClass = NSClassFromString(@"ContainerKit.CKSimpleReadingVC");
+        Class swiftClass = CKContainerKitClass(@"CKSimpleReadingVC");
         if (swiftClass) {
             id textVC = [[swiftClass alloc] performSelector:@selector(initWithOriginalText:editable:) withObject:readStr withObject:@YES];
             if (textVC) {
@@ -779,7 +780,7 @@
 
 - (void)_previewImageAction:(NSString *)fPath {
 
-    Class swiftClass = NSClassFromString(@"ContainerKit.CKSimpleImageVC");
+    Class swiftClass = CKContainerKitClass(@"CKSimpleImageVC");
     if (swiftClass) {
         id imgVC = [[swiftClass alloc] performSelector:@selector(initWithImageFilePath:) withObject:fPath];
         if (imgVC) {

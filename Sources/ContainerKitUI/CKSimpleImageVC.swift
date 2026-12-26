@@ -30,7 +30,11 @@ private final class CKPreviewImageView: UIImageView {
     }
 }
 
-@objc class CKSimpleImageVC: UIViewController {
+// The Objective-C side looks this class up by its bare name, which stays the same
+// whether the compiler emits it into the `ContainerKit` framework module or into the
+// separate `ContainerKitUI` target that SwiftPM builds.
+@objc(CKSimpleImageVC)
+class CKSimpleImageVC: UIViewController {
 
     var imageView: UIImageView!
     var filePathLabel: UILabel!

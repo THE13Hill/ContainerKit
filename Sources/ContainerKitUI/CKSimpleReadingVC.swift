@@ -11,7 +11,11 @@ private let ckReadingHighlightColor = UIColor.yellow
 private let ckReadingTextFont = UIFont.systemFont(ofSize: 13)
 private let ckReadingHighlightFont = UIFont.boldSystemFont(ofSize: 14)
 
-@objc class CKSimpleReadingVC: UIViewController {
+// The Objective-C side looks this class up by its bare name, which stays the same
+// whether the compiler emits it into the `ContainerKit` framework module or into the
+// separate `ContainerKitUI` target that SwiftPM builds.
+@objc(CKSimpleReadingVC)
+class CKSimpleReadingVC: UIViewController {
 
     var mainContent: UIView!
     var inputTextView: UITextView!
