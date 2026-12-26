@@ -217,7 +217,7 @@ private final class AGBKPreviewImageView: UIImageView {
         button.layer.borderColor = UIColor.black.cgColor
         button.layer.cornerRadius = 5
         button.layer.borderWidth = 2
-        button.setBackgroundImage(UIImage.pixel(ofColor: agbkImageStaticTextColor3), for: .highlighted)
+        button.setBackgroundImage(UIImage.highlightedBackground(for: button, color: agbkImageStaticTextColor3), for: .highlighted)
     }
 
     private func _styleActionButton(_ button: UIButton, title: String) {
@@ -227,7 +227,7 @@ private final class AGBKPreviewImageView: UIImageView {
         button.layer.borderColor = UIColor.black.cgColor
         button.layer.cornerRadius = 5
         button.layer.borderWidth = 2
-        button.setBackgroundImage(UIImage.pixel(ofColor: agbkImageStaticTextColor3), for: .highlighted)
+        button.setBackgroundImage(UIImage.highlightedBackground(for: button, color: agbkImageStaticTextColor3), for: .highlighted)
     }
 
     private func _loadImagePages() {

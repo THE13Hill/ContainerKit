@@ -40,3 +40,21 @@ browser.navigationItem.hidesBackButton = YES;
 **Do not** toggle `[UILabel appearance].translatesAutoresizingMaskIntoConstraints`
 or similar appearance proxies around this screen. Appearance proxies affect every
 label in the process and can fight with the host's own Auto Layout.
+
+## Rounded buttons and offscreen rendering
+
+`layer.cornerRadius` alone does not cost an offscreen pass: Core Animation keeps
+it on the fast path and rounds the layer background and border. It only turns
+into a mask pass when combined with `masksToBounds` on a layer that has contents
+(or with `layer.mask`, `shouldRasterize`, or a shadow that has no `shadowPath`),
+so this project uses none of those.
+
+That has one consequence worth knowing. A button's highlighted background image
+is drawn as **contents**, and `cornerRadius` does not clip contents, so a plain
+1x1 stretched pixel renders square corners inside a rounded border. The images
+are therefore pre-rounded and stretched through cap insets
+(`AGBKImageUtil roundedImageWithColor:cornerRadius:`, plus a small
+`highlightedBackgroundImageForButton:color:` convenience that derives the radius
+from the button's own layer): radius 5 and 8 buttons get a radius 3 and 6 image,
+because the border is drawn inset and the fill has to stop at its inner edge.
+No clipping is involved, so the corners stay correct at zero extra render cost.

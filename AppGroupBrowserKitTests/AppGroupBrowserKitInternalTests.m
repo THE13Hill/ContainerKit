@@ -80,6 +80,34 @@
     }
 }
 
+- (void)testRoundedImageWithColorBakesRadiusIntoCorners {
+    UIImage *image = [AGBKImageUtil roundedImageWithColor:[UIColor grayColor] cornerRadius:5];
+    XCTAssertEqualWithAccuracy(image.size.width, 11.0, 0.01);
+    XCTAssertEqualWithAccuracy(image.size.height, 11.0, 0.01);
+    XCTAssertEqual(image.capInsets.top, 5.0);
+    XCTAssertEqual(image.capInsets.left, 5.0);
+    XCTAssertEqual(image.capInsets.bottom, 5.0);
+    XCTAssertEqual(image.capInsets.right, 5.0);
+    XCTAssertEqual(image.resizingMode, UIImageResizingModeStretch);
+}
+
+- (void)testRoundedImageWithColorFallsBackToPixelForNonPositiveRadius {
+    XCTAssertEqualWithAccuracy([AGBKImageUtil roundedImageWithColor:[UIColor grayColor] cornerRadius:0].size.width, 1.0, 0.01);
+    XCTAssertEqualWithAccuracy([AGBKImageUtil roundedImageWithColor:[UIColor grayColor] cornerRadius:-3].size.width, 1.0, 0.01);
+}
+
+- (void)testHighlightedBackgroundImageUsesContentRadius {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.layer.cornerRadius = 8;
+    button.layer.borderWidth = 2;
+
+    UIImage *image = [AGBKImageUtil highlightedBackgroundImageForButton:button color:[UIColor lightGrayColor]];
+    // Content radius 6 -> a 13pt square with 6pt caps.
+    XCTAssertEqualWithAccuracy(image.size.width, 13.0, 0.01);
+    XCTAssertEqual(image.capInsets.top, 6.0);
+    XCTAssertEqual(image.capInsets.left, 6.0);
+}
+
 @end
 
 @interface AGBKUtilitiesInternalTests : XCTestCase

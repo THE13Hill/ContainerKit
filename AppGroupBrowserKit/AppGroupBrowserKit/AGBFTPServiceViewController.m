@@ -203,7 +203,8 @@
     button.layer.borderWidth = 2;
     button.layer.borderColor = [UIColor blackColor].CGColor;
     button.layer.cornerRadius = 8;
-    [button setBackgroundImage:[AGBKImageUtil pixelImageWithColor:[UIColor lightGrayColor]] forState:UIControlStateHighlighted];
+    [button setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:button color:[UIColor lightGrayColor]]
+                      forState:UIControlStateHighlighted];
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     return button;
 }

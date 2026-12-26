@@ -213,12 +213,12 @@ extension AGBSimpleReadingVC {
         self.controlBtn.layer.borderColor = UIColor.black.cgColor
         self.controlBtn.layer.cornerRadius = 5
         self.controlBtn.layer.borderWidth = 2
-        self.controlBtn.setBackgroundImage(UIImage.pixel(ofColor: agbkStaticTextColor3), for: .highlighted)
+        self.controlBtn.setBackgroundImage(UIImage.highlightedBackground(for: self.controlBtn, color: agbkStaticTextColor3), for: .highlighted)
 
         self.cancelBtn.layer.borderColor = UIColor.black.cgColor
         self.cancelBtn.layer.cornerRadius = 5
         self.cancelBtn.layer.borderWidth = 2
-        self.cancelBtn.setBackgroundImage(UIImage.pixel(ofColor: agbkStaticTextColor3), for: .highlighted)
+        self.cancelBtn.setBackgroundImage(UIImage.highlightedBackground(for: self.cancelBtn, color: agbkStaticTextColor3), for: .highlighted)
 
         self.clearTextBtn.layer.borderColor = UIColor.darkGray.cgColor
         self.clearTextBtn.layer.borderWidth = 1
@@ -227,12 +227,12 @@ extension AGBSimpleReadingVC {
         self.highlightBtn.layer.borderColor = UIColor.black.cgColor
         self.highlightBtn.layer.cornerRadius = 5
         self.highlightBtn.layer.borderWidth = 2
-        self.highlightBtn.setBackgroundImage(UIImage.pixel(ofColor: agbkStaticTextColor3), for: .highlighted)
+        self.highlightBtn.setBackgroundImage(UIImage.highlightedBackground(for: self.highlightBtn, color: agbkStaticTextColor3), for: .highlighted)
 
         self.filterBtn.layer.borderColor = UIColor.black.cgColor
         self.filterBtn.layer.cornerRadius = 5
         self.filterBtn.layer.borderWidth = 2
-        self.filterBtn.setBackgroundImage(UIImage.pixel(ofColor: agbkStaticTextColor3), for: .highlighted)
+        self.filterBtn.setBackgroundImage(UIImage.highlightedBackground(for: self.filterBtn, color: agbkStaticTextColor3), for: .highlighted)
 
         if self._editable {
             self.inputTextView.isEditable = false

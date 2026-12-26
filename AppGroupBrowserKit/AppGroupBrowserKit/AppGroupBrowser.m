@@ -575,12 +575,12 @@
     self.title = @"共享空间";
 
     UIColor *highlightColor = [UIColor lightGrayColor];
-    UIImage *pixelImg = [AGBKImageUtil pixelImageWithColor:highlightColor];
 
     closeBtn.layer.borderWidth = 2;
     closeBtn.layer.borderColor = [UIColor blackColor].CGColor;
     closeBtn.layer.cornerRadius = 8;
-    [closeBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
+    [closeBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:closeBtn color:highlightColor]
+          forState:UIControlStateHighlighted];
     
     topCellRectView.layer.borderWidth = 0.5;
     topCellRectView.layer.borderColor = [UIColor cyanColor].CGColor;
@@ -589,7 +589,8 @@
     refreshEntryBtn.layer.borderColor = [UIColor blackColor].CGColor;
     refreshEntryBtn.layer.borderWidth = 2;
     refreshEntryBtn.layer.cornerRadius = 8;
-    [refreshEntryBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
+    [refreshEntryBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:refreshEntryBtn color:highlightColor]
+                 forState:UIControlStateHighlighted];
 
     ftpEntryBtn.layer.borderColor = [UIColor blackColor].CGColor;
     ftpEntryBtn.layer.borderWidth = 2;
@@ -616,14 +617,21 @@
     delFolderBtn.layer.borderWidth = 2;
     delFolderBtn.layer.cornerRadius = 5;
     
-    [invertSelBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
-    [ftpEntryBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
-    [shareBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
-    [tryPreviewBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
-    [delBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
-    [delFolderBtn setBackgroundImage:pixelImg forState:UIControlStateHighlighted];
+    [invertSelBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:invertSelBtn color:highlightColor]
+              forState:UIControlStateHighlighted];
+    [ftpEntryBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:ftpEntryBtn color:highlightColor]
+             forState:UIControlStateHighlighted];
+    [shareBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:shareBtn color:highlightColor]
+          forState:UIControlStateHighlighted];
+    [tryPreviewBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:tryPreviewBtn color:highlightColor]
+               forState:UIControlStateHighlighted];
+    [delBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:delBtn color:highlightColor]
+        forState:UIControlStateHighlighted];
+    [delFolderBtn setBackgroundImage:[AGBKImageUtil highlightedBackgroundImageForButton:delFolderBtn color:highlightColor]
+              forState:UIControlStateHighlighted];
 
     [self.view setBackgroundColor:[UIColor colorWithRed:(0x10 / (CGFloat)0xFF) green:(0x10 / (CGFloat)0xFF) blue:(0x2b / (CGFloat)0xFF) alpha:1]];
+
 }
 
 - (void)_refreshFTPEntryButtonStyle {
