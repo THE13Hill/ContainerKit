@@ -33,6 +33,78 @@ typedef NS_ENUM(NSInteger, AGBFTPServiceErrorCode) {
     AGBFTPServiceErrorSocket
 };
 
+#pragma mark - Protocol vocabulary
+
+// Reply codes from RFC 959, plus 227/229 from RFC 2428. Each name says what the code
+// tells the client rather than repeating the number, and the numbers live here only.
+#define CODE_SERVICE_READY          220 // greeting, service available
+#define CODE_CLOSING_CONTROL        221 // goodbye, control connection closing
+#define CODE_COMMAND_OK             200 // command understood, nothing to add
+#define CODE_FEATURES               211 // FEAT response
+#define CODE_FILE_STATUS            213 // SIZE / MDTM payload
+#define CODE_SYSTEM_TYPE            215 // SYST payload
+#define CODE_FILE_READY             150 // about to open the data connection
+#define CODE_CLOSING_DATA           226 // transfer done, data connection closing
+#define CODE_PASSIVE_MODE           227 // PASV, h1,h2,h3,h4,p1,p2
+#define CODE_EXTENDED_PASSIVE_MODE  229 // EPSV, |||port|
+#define CODE_LOGGED_IN              230 // PASS accepted
+#define CODE_FILE_ACTION_OK         250 // CWD / DELE / MKD / RMD done
+#define CODE_PATHNAME_CREATED       257 // PWD / MKD payload
+#define CODE_NEED_PASSWORD          331 // USER accepted, send PASS
+#define CODE_NEED_MORE_INFO         350 // RNFR accepted, send RNTO
+#define CODE_SERVICE_UNAVAILABLE    421 // shutting down or at the session cap
+#define CODE_CANT_OPEN_DATA         425 // no usable data connection
+#define CODE_TRANSFER_ABORTED       426 // data connection died mid transfer
+#define CODE_LOCAL_ERROR            451 // request aborted by a local failure
+#define CODE_NOT_IMPLEMENTED        502 // unknown command
+#define CODE_BAD_SEQUENCE           503 // command out of order
+#define CODE_UNSUPPORTED_PARAMETER  504 // parameter we do not support
+#define CODE_NOT_LOGGED_IN          530 // authentication required, or failed
+#define CODE_FILE_UNAVAILABLE       550 // path rejected by the file system
+
+// Command verbs. The parser upper-cases a line before comparing, so these are upper case
+// as well, and call sites never spell a verb again.
+static NSString * const CMD_USER = @"USER";
+static NSString * const CMD_PASS = @"PASS";
+static NSString * const CMD_QUIT = @"QUIT";
+static NSString * const CMD_NOOP = @"NOOP";
+static NSString * const CMD_SYST = @"SYST";
+static NSString * const CMD_FEAT = @"FEAT";
+static NSString * const CMD_PWD = @"PWD";
+static NSString * const CMD_XPWD = @"XPWD";
+static NSString * const CMD_CWD = @"CWD";
+static NSString * const CMD_CDUP = @"CDUP";
+static NSString * const CMD_TYPE = @"TYPE";
+static NSString * const CMD_MODE = @"MODE";
+static NSString * const CMD_STRU = @"STRU";
+static NSString * const CMD_PASV = @"PASV";
+static NSString * const CMD_EPSV = @"EPSV";
+static NSString * const CMD_LIST = @"LIST";
+static NSString * const CMD_NLST = @"NLST";
+static NSString * const CMD_RETR = @"RETR";
+static NSString * const CMD_STOR = @"STOR";
+static NSString * const CMD_APPE = @"APPE";
+static NSString * const CMD_DELE = @"DELE";
+static NSString * const CMD_MKD = @"MKD";
+static NSString * const CMD_RMD = @"RMD";
+static NSString * const CMD_RNFR = @"RNFR";
+static NSString * const CMD_RNTO = @"RNTO";
+static NSString * const CMD_SIZE = @"SIZE";
+static NSString * const CMD_MDTM = @"MDTM";
+static NSString * const CMD_OPTS = @"OPTS";
+
+// Arguments for TYPE / MODE / STRU.
+static NSString * const PARAM_IMAGE_TYPE = @"I";
+static NSString * const PARAM_LOCAL_BYTE_8 = @"L 8";
+static NSString * const PARAM_STREAM_MODE = @"S";
+static NSString * const PARAM_FILE_STRUCTURE = @"F";
+
+/// Formats one reply line the way RFC 959 wants it, so only `_sendReply:` and the early
+/// refusals build wire text.
+static NSString *AGBFTPReplyLine(NSInteger code, NSString *message) {
+    return [NSString stringWithFormat:@"%ld %@\r\n", (long)code, message ?: @""];
+}
+
 typedef NS_ENUM(NSInteger, AGBFTPAdmissionResult) {
     AGBFTPAdmissionAccepted = 0,
     AGBFTPAdmissionBusy,
@@ -624,11 +696,11 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 
         AGBFTPAdmissionResult admission = [self _admitSession:session];
         if (admission != AGBFTPAdmissionAccepted) {
-            NSString *reply = admission == AGBFTPAdmissionBusy
-                ? [NSString stringWithFormat:@"421 Too many concurrent connections (max %lu). Try again later.",
+            NSString *message = admission == AGBFTPAdmissionBusy
+                ? [NSString stringWithFormat:@"Too many concurrent connections (max %lu). Try again later.",
                    (unsigned long)AGBFTPMaxConcurrentSessions]
-                : @"421 Service is shutting down.";
-            [session refuseWithReply:reply];
+                : @"Service is shutting down.";
+            [session refuseWithReply:AGBFTPReplyLine(CODE_SERVICE_UNAVAILABLE, message)];
             continue;
         }
 
@@ -710,7 +782,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 }
 
 - (void)run {
-    [self _sendReply:220 message:[NSString stringWithFormat:@"AppGroupBrowserKit FTP ready (%@)", _serviceIdentifier]];
+    [self _sendReply:CODE_SERVICE_READY message:[NSString stringWithFormat:@"Welcome, AppGroupBrowserKit FTP ready (%@)", _serviceIdentifier]];
 
     while (!_shouldClose) {
         NSString *line = [self _readLine];
@@ -793,8 +865,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 }
 
 - (void)_sendReply:(NSInteger)code message:(NSString *)message {
-    NSString *line = [NSString stringWithFormat:@"%ld %@\r\n", (long)code, message ?: @""];
-    AGBFTPWriteString(_controlSocket, line);
+    AGBFTPWriteString(_controlSocket, AGBFTPReplyLine(code, message));
 }
 
 - (void)_sendRaw:(NSString *)string {
@@ -806,6 +877,8 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     if (!trimmedLine.length) {
         return;
     }
+    
+    NSLog(@"%@", trimmedLine);
 
     NSRange whitespaceRange = [trimmedLine rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]];
     NSString *command = nil;
@@ -817,116 +890,120 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
         argument = AGBFTPTrim([trimmedLine substringFromIndex:NSMaxRange(whitespaceRange)]);
     }
 
-    if ([command isEqualToString:@"QUIT"]) {
-        [self _sendReply:221 message:@"Goodbye from AGB."];
+    if ([command isEqualToString:CMD_QUIT]) {
+        [self _sendReply:CODE_CLOSING_CONTROL message:@"Goodbye from AGB."];
         _shouldClose = YES;
         return;
     }
 
-    if ([command isEqualToString:@"NOOP"]) {
-        [self _sendReply:200 message:@"OK."];
+    if ([command isEqualToString:CMD_NOOP]) {
+        [self _sendReply:CODE_COMMAND_OK message:@"OK."];
         return;
     }
 
-    if ([command isEqualToString:@"SYST"]) {
-        [self _sendReply:215 message:@"UNIX Type: L8"];
+    if ([command isEqualToString:CMD_SYST]) {
+        [self _sendReply:CODE_SYSTEM_TYPE message:@"UNIX Type: L8"];
         return;
     }
 
-    if ([command isEqualToString:@"FEAT"]) {
-        [self _sendRaw:@"211-Features\r\n EPSV\r\n PASV\r\n SIZE\r\n MDTM\r\n UTF8\r\n211 End\r\n"];
+    if ([command isEqualToString:CMD_FEAT]) {
+        // Advertise exactly the verbs implemented below, so the list cannot drift.
+        NSString *features = [@[CMD_EPSV, CMD_PASV, CMD_SIZE,
+                                CMD_MDTM, @"UTF8"] componentsJoinedByString:@"\r\n "];
+        [self _sendRaw:[NSString stringWithFormat:@"%ld-Features\r\n %@\r\n%ld End\r\n",
+                        (long)CODE_FEATURES, features, (long)CODE_FEATURES]];
         return;
     }
 
-    if ([command isEqualToString:@"USER"]) {
+    if ([command isEqualToString:CMD_USER]) {
         _userAccepted = [argument isEqualToString:_username];
         if (_userAccepted) {
-            [self _sendReply:331 message:@"Password required."];
+            [self _sendReply:CODE_NEED_PASSWORD message:@"Password required."];
         } else {
-            [self _sendReply:530 message:@"Invalid username."];
+            [self _sendReply:CODE_NOT_LOGGED_IN message:@"Invalid username."];
         }
         return;
     }
 
-    if ([command isEqualToString:@"PASS"]) {
+    if ([command isEqualToString:CMD_PASS]) {
         if (_userAccepted && [argument isEqualToString:_password]) {
             _authenticated = YES;
-            [self _sendReply:230 message:@"Logged in."];
+            [self _sendReply:CODE_LOGGED_IN message:@"Logged in."];
         } else {
             _authenticated = NO;
-            [self _sendReply:530 message:@"Invalid password."];
+            [self _sendReply:CODE_NOT_LOGGED_IN message:@"Invalid password."];
         }
         return;
     }
 
     if (!_authenticated) {
-        [self _sendReply:530 message:@"Please login with USER and PASS."];
+        [self _sendReply:CODE_NOT_LOGGED_IN message:@"Please login with USER and PASS."];
         return;
     }
 
-    if ([command isEqualToString:@"PWD"] || [command isEqualToString:@"XPWD"]) {
-        [self _sendReply:257 message:[NSString stringWithFormat:@"\"%@\" is the current directory.", AGBFTPQuotedPath(_cwd)]];
-    } else if ([command isEqualToString:@"CWD"]) {
+    if ([command isEqualToString:CMD_PWD] || [command isEqualToString:CMD_XPWD]) {
+        [self _sendReply:CODE_PATHNAME_CREATED message:[NSString stringWithFormat:@"\"%@\" is the current directory.", AGBFTPQuotedPath(_cwd)]];
+    } else if ([command isEqualToString:CMD_CWD]) {
         [self _handleCWD:argument];
-    } else if ([command isEqualToString:@"CDUP"]) {
+    } else if ([command isEqualToString:CMD_CDUP]) {
         [self _handleCWD:@".."];
-    } else if ([command isEqualToString:@"TYPE"]) {
+    } else if ([command isEqualToString:CMD_TYPE]) {
         [self _handleTYPE:argument];
-    } else if ([command isEqualToString:@"MODE"]) {
-        if ([[argument uppercaseString] isEqualToString:@"S"]) {
-            [self _sendReply:200 message:@"Stream mode accepted."];
+    } else if ([command isEqualToString:CMD_MODE]) {
+        if ([[argument uppercaseString] isEqualToString:PARAM_STREAM_MODE]) {
+            [self _sendReply:CODE_COMMAND_OK message:@"Stream mode accepted."];
         } else {
-            [self _sendReply:504 message:@"Only stream mode is supported."];
+            [self _sendReply:CODE_UNSUPPORTED_PARAMETER message:@"Only stream mode is supported."];
         }
-    } else if ([command isEqualToString:@"STRU"]) {
-        if ([[argument uppercaseString] isEqualToString:@"F"]) {
-            [self _sendReply:200 message:@"File structure accepted."];
+    } else if ([command isEqualToString:CMD_STRU]) {
+        if ([[argument uppercaseString] isEqualToString:PARAM_FILE_STRUCTURE]) {
+            [self _sendReply:CODE_COMMAND_OK message:@"File structure accepted."];
         } else {
-            [self _sendReply:504 message:@"Only file structure is supported."];
+            [self _sendReply:CODE_UNSUPPORTED_PARAMETER message:@"Only file structure is supported."];
         }
-    } else if ([command isEqualToString:@"PASV"]) {
+    } else if ([command isEqualToString:CMD_PASV]) {
         [self _openPassiveSocketUsingExtendedReply:NO];
-    } else if ([command isEqualToString:@"EPSV"]) {
+    } else if ([command isEqualToString:CMD_EPSV]) {
         [self _openPassiveSocketUsingExtendedReply:YES];
-    } else if ([command isEqualToString:@"LIST"]) {
+    } else if ([command isEqualToString:CMD_LIST]) {
         [self _handleLIST:argument namesOnly:NO];
-    } else if ([command isEqualToString:@"NLST"]) {
+    } else if ([command isEqualToString:CMD_NLST]) {
         [self _handleLIST:argument namesOnly:YES];
-    } else if ([command isEqualToString:@"RETR"]) {
+    } else if ([command isEqualToString:CMD_RETR]) {
         [self _handleRETR:argument];
-    } else if ([command isEqualToString:@"STOR"]) {
+    } else if ([command isEqualToString:CMD_STOR]) {
         [self _handleSTOR:argument append:NO];
-    } else if ([command isEqualToString:@"APPE"]) {
+    } else if ([command isEqualToString:CMD_APPE]) {
         [self _handleSTOR:argument append:YES];
-    } else if ([command isEqualToString:@"DELE"]) {
+    } else if ([command isEqualToString:CMD_DELE]) {
         [self _handleDELE:argument];
-    } else if ([command isEqualToString:@"MKD"]) {
+    } else if ([command isEqualToString:CMD_MKD]) {
         [self _handleMKD:argument];
-    } else if ([command isEqualToString:@"RMD"]) {
+    } else if ([command isEqualToString:CMD_RMD]) {
         [self _handleRMD:argument];
-    } else if ([command isEqualToString:@"RNFR"]) {
+    } else if ([command isEqualToString:CMD_RNFR]) {
         [self _handleRNFR:argument];
-    } else if ([command isEqualToString:@"RNTO"]) {
+    } else if ([command isEqualToString:CMD_RNTO]) {
         [self _handleRNTO:argument];
-    } else if ([command isEqualToString:@"SIZE"]) {
+    } else if ([command isEqualToString:CMD_SIZE]) {
         [self _handleSIZE:argument];
-    } else if ([command isEqualToString:@"MDTM"]) {
+    } else if ([command isEqualToString:CMD_MDTM]) {
         [self _handleMDTM:argument];
-    } else if ([command isEqualToString:@"OPTS"]) {
-        [self _sendReply:200 message:@"OK."];
+    } else if ([command isEqualToString:CMD_OPTS]) {
+        [self _sendReply:CODE_COMMAND_OK message:@"OK."];
     } else {
-        [self _sendReply:502 message:@"Command not implemented."];
+        [self _sendReply:CODE_NOT_IMPLEMENTED message:@"Command not implemented."];
     }
 }
 
 - (void)_handleTYPE:(NSString *)argument {
     NSString *type = [[argument uppercaseString] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-    if ([type isEqualToString:@"I"] || [type isEqualToString:@"L 8"]) {
+    if ([type isEqualToString:PARAM_IMAGE_TYPE] || [type isEqualToString:PARAM_LOCAL_BYTE_8]) {
         _binaryMode = YES;
-        [self _sendReply:200 message:@"Binary mode accepted."];
+        [self _sendReply:CODE_COMMAND_OK message:@"Binary mode accepted."];
     } else {
         _binaryMode = YES;
-        [self _sendReply:504 message:@"Only binary mode is supported."];
+        [self _sendReply:CODE_UNSUPPORTED_PARAMETER message:@"Only binary mode is supported."];
     }
 }
 
@@ -938,16 +1015,16 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:&virtualPath
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"Directory unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Directory unavailable."];
         return;
     }
 
     BOOL isDirectory = NO;
     if ([[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] && isDirectory) {
         _cwd = [virtualPath copy];
-        [self _sendReply:250 message:@"Directory changed."];
+        [self _sendReply:CODE_FILE_ACTION_OK message:@"Directory changed."];
     } else {
-        [self _sendReply:550 message:@"Not a directory."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Not a directory."];
     }
 }
 
@@ -958,7 +1035,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     // so the FTP command only changes whether the control reply is 227 or 229.
     int passive = socket(AF_INET, SOCK_STREAM, 0);
     if (passive < 0) {
-        [self _sendReply:425 message:@"Unable to create passive socket."];
+        [self _sendReply:CODE_CANT_OPEN_DATA message:@"Unable to create passive socket."];
         return NO;
     }
 
@@ -976,21 +1053,21 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     if (bind(passive, (struct sockaddr *)&address, sizeof(address)) < 0
         || listen(passive, 1) < 0) {
         close(passive);
-        [self _sendReply:425 message:@"Unable to open passive socket."];
+        [self _sendReply:CODE_CANT_OPEN_DATA message:@"Unable to open passive socket."];
         return NO;
     }
 
     socklen_t addressLength = sizeof(address);
     if (getsockname(passive, (struct sockaddr *)&address, &addressLength) != 0) {
         close(passive);
-        [self _sendReply:425 message:@"Unable to inspect passive socket."];
+        [self _sendReply:CODE_CANT_OPEN_DATA message:@"Unable to inspect passive socket."];
         return NO;
     }
 
     _passiveSocket = passive;
     uint16_t port = ntohs(address.sin_port);
     if (usesExtendedReply) {
-        [self _sendReply:229 message:[NSString stringWithFormat:@"Entering Extended Passive Mode (|||%u|).", port]];
+        [self _sendReply:CODE_EXTENDED_PASSIVE_MODE message:[NSString stringWithFormat:@"Entering Extended Passive Mode (|||%u|).", port]];
         return YES;
     }
 
@@ -1010,17 +1087,17 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                          ip & 0xFF,
                          (port >> 8) & 0xFF,
                          port & 0xFF];
-    [self _sendReply:227 message:message];
+    [self _sendReply:CODE_PASSIVE_MODE message:message];
     return YES;
 }
 
 - (int)_acceptDataSocketAfterPreliminaryReply:(NSString *)reply {
     if (_passiveSocket < 0) {
-        [self _sendReply:425 message:@"Use PASV or EPSV first."];
+        [self _sendReply:CODE_CANT_OPEN_DATA message:@"Use PASV or EPSV first."];
         return -1;
     }
 
-    [self _sendReply:150 message:reply ?: @"Opening binary data connection."];
+    [self _sendReply:CODE_FILE_READY message:reply ?: @"Opening binary data connection."];
 
     // A client may announce PASV and then never connect the data channel (scanner,
     // half-open socket, network change). Blocking accept() forever would pin this
@@ -1044,7 +1121,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
             ? @"Data connection timed out."
             : AGBFTPStringFromErrno(@"Unable to wait for data connection");
         AGBFTPCloseSocket(&_passiveSocket);
-        [self _sendReply:425 message:message];
+        [self _sendReply:CODE_CANT_OPEN_DATA message:message];
         return -1;
     }
 
@@ -1053,7 +1130,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     int dataSocket = accept(_passiveSocket, (struct sockaddr *)&dataAddress, &dataAddressLength);
     AGBFTPCloseSocket(&_passiveSocket);
     if (dataSocket < 0) {
-        [self _sendReply:425 message:@"Unable to accept data connection."];
+        [self _sendReply:CODE_CANT_OPEN_DATA message:@"Unable to accept data connection."];
         return -1;
     }
 
@@ -1079,7 +1156,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:&virtualPath
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"Path unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Path unavailable."];
         return;
     }
 
@@ -1090,7 +1167,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 
     BOOL sent = [self _sendListingForFileSystemPath:fileSystemPath namesOnly:namesOnly dataSocket:dataSocket];
     [self _closeDataSocket];
-    [self _sendReply:(sent ? 226 : 451) message:(sent ? @"Transfer complete." : @"Unable to send directory listing.")];
+    [self _sendReply:(sent ? CODE_CLOSING_DATA : CODE_LOCAL_ERROR) message:(sent ? @"Transfer complete." : @"Unable to send directory listing.")];
 }
 
 - (void)_handleRETR:(NSString *)argument {
@@ -1100,19 +1177,19 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"File unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"File unavailable."];
         return;
     }
 
     BOOL isDirectory = NO;
     if (![[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] || isDirectory) {
-        [self _sendReply:550 message:@"Not a readable file."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Not a readable file."];
         return;
     }
 
     int file = open([fileSystemPath fileSystemRepresentation], O_RDONLY);
     if (file < 0) {
-        [self _sendReply:550 message:@"Unable to open file."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Unable to open file."];
         return;
     }
 
@@ -1144,7 +1221,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 
     close(file);
     [self _closeDataSocket];
-    [self _sendReply:(ok ? 226 : 426) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
+    [self _sendReply:(ok ? CODE_CLOSING_DATA : CODE_TRANSFER_ABORTED) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
 }
 
 - (void)_handleSTOR:(NSString *)argument append:(BOOL)append {
@@ -1154,14 +1231,14 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:YES
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"File target unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"File target unavailable."];
         return;
     }
 
     int flags = O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC);
     int file = open([fileSystemPath fileSystemRepresentation], flags, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     if (file < 0) {
-        [self _sendReply:550 message:@"Unable to open target file."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Unable to open target file."];
         return;
     }
 
@@ -1206,7 +1283,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
 
     close(file);
     [self _closeDataSocket];
-    [self _sendReply:(ok ? 226 : 426) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
+    [self _sendReply:(ok ? CODE_CLOSING_DATA : CODE_TRANSFER_ABORTED) message:(ok ? @"Transfer complete." : @"Transfer aborted.")];
 }
 
 - (void)_handleDELE:(NSString *)argument {
@@ -1216,16 +1293,16 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"File unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"File unavailable."];
         return;
     }
 
     BOOL isDirectory = NO;
     if ([[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] && !isDirectory
         && [[NSFileManager defaultManager] removeItemAtPath:fileSystemPath error:nil]) {
-        [self _sendReply:250 message:@"File deleted."];
+        [self _sendReply:CODE_FILE_ACTION_OK message:@"File deleted."];
     } else {
-        [self _sendReply:550 message:@"Unable to delete file."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Unable to delete file."];
     }
 }
 
@@ -1237,7 +1314,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:YES
                     virtualPath:&virtualPath
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"Directory target unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Directory target unavailable."];
         return;
     }
 
@@ -1246,9 +1323,9 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                                   withIntermediateDirectories:NO
                                                    attributes:nil
                                                         error:&error]) {
-        [self _sendReply:257 message:[NSString stringWithFormat:@"\"%@\" directory created.", AGBFTPQuotedPath(virtualPath)]];
+        [self _sendReply:CODE_PATHNAME_CREATED message:[NSString stringWithFormat:@"\"%@\" directory created.", AGBFTPQuotedPath(virtualPath)]];
     } else {
-        [self _sendReply:550 message:@"Unable to create directory."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Unable to create directory."];
     }
 }
 
@@ -1259,16 +1336,16 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"Directory unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Directory unavailable."];
         return;
     }
 
     BOOL isDirectory = NO;
     if ([[NSFileManager defaultManager] fileExistsAtPath:fileSystemPath isDirectory:&isDirectory] && isDirectory
         && [[NSFileManager defaultManager] removeItemAtPath:fileSystemPath error:nil]) {
-        [self _sendReply:250 message:@"Directory removed."];
+        [self _sendReply:CODE_FILE_ACTION_OK message:@"Directory removed."];
     } else {
-        [self _sendReply:550 message:@"Unable to remove directory."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Unable to remove directory."];
     }
 }
 
@@ -1279,16 +1356,16 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"Rename source unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Rename source unavailable."];
         return;
     }
     _renameFromPath = fileSystemPath;
-    [self _sendReply:350 message:@"Ready for RNTO."];
+    [self _sendReply:CODE_NEED_MORE_INFO message:@"Ready for RNTO."];
 }
 
 - (void)_handleRNTO:(NSString *)argument {
     if (!_renameFromPath.length) {
-        [self _sendReply:503 message:@"Use RNFR first."];
+        [self _sendReply:CODE_BAD_SEQUENCE message:@"Use RNFR first."];
         return;
     }
 
@@ -1299,14 +1376,14 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
         _renameFromPath = nil;
-        [self _sendReply:550 message:@"Rename target unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Rename target unavailable."];
         return;
     }
 
     if ([[NSFileManager defaultManager] moveItemAtPath:_renameFromPath toPath:fileSystemPath error:nil]) {
-        [self _sendReply:250 message:@"Rename complete."];
+        [self _sendReply:CODE_FILE_ACTION_OK message:@"Rename complete."];
     } else {
-        [self _sendReply:550 message:@"Unable to rename item."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Unable to rename item."];
     }
     _renameFromPath = nil;
 }
@@ -1318,15 +1395,15 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"File unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"File unavailable."];
         return;
     }
 
     NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:fileSystemPath error:nil];
     if ([attributes[NSFileType] isEqualToString:NSFileTypeRegular]) {
-        [self _sendReply:213 message:[attributes[NSFileSize] stringValue]];
+        [self _sendReply:CODE_FILE_STATUS message:[attributes[NSFileSize] stringValue]];
     } else {
-        [self _sendReply:550 message:@"Not a regular file."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Not a regular file."];
     }
 }
 
@@ -1337,14 +1414,14 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                  forWriteTarget:NO
                     virtualPath:nil
                  fileSystemPath:&fileSystemPath]) {
-        [self _sendReply:550 message:@"File unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"File unavailable."];
         return;
     }
 
     NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:fileSystemPath error:nil];
     NSDate *date = attributes[NSFileModificationDate];
     if (!date) {
-        [self _sendReply:550 message:@"Modification time unavailable."];
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Modification time unavailable."];
         return;
     }
 
@@ -1352,7 +1429,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     formatter.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
     formatter.dateFormat = @"yyyyMMddHHmmss";
-    [self _sendReply:213 message:[formatter stringFromDate:date]];
+    [self _sendReply:CODE_FILE_STATUS message:[formatter stringFromDate:date]];
 }
 
 - (NSString *)_pathArgumentByRemovingListOptions:(NSString *)argument {
