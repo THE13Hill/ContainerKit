@@ -75,11 +75,50 @@ The service supports a practical binary FTP subset:
 | Mode | `TYPE I`, `TYPE L 8`, `MODE S`, `STRU F` |
 | Navigation | `PWD`, `XPWD`, `CWD`, `CDUP` |
 | Passive data | `PASV`, `EPSV` |
-| Listing | `LIST`, `NLST` |
+| Listing | `LIST`, `NLST`, `MLSD` |
 | File transfer | `RETR`, `STOR`, `APPE` |
 | File operations | `DELE`, `MKD`, `RMD`, `RNFR`, `RNTO`, `SIZE`, `MDTM` |
 
 `PASV` and `EPSV` share the same IPv4 passive listener setup. The difference is the control response: `PASV` returns a `227` reply with host and port, while `EPSV` returns a `229` reply with only the port.
+
+`FEAT` advertises `EPSV PASV SIZE MDTM MLSD UTF8`, so clients pick the machine-readable
+listing and the UTF-8 negotiation on their own.
+
+### Machine-readable listings (`MLSD`)
+
+`MLSD` answers with the RFC 3659 fact list instead of the `ls -l` style columns that `LIST`
+prints. Every entry is one line of `fact=value;` pairs followed by a space and the name:
+
+```
+type=dir;modify=20261227051800;perm=cdeflmp; Development
+type=file;size=5;modify=20261227051800;perm=adfrw; file-a.txt
+```
+
+| Fact | Applies to | Value |
+| --- | --- | --- |
+| `type` | both | `dir` or `file` |
+| `size` | files only | byte count; directories omit it, because their size is meaningless to a client |
+| `modify` | both | `yyyyMMddHHmmss` in UTC, always ASCII regardless of the current UTF-8 state |
+| `perm` | both | `cdeflmp` for directories, `adfrw` for files |
+
+`.` and `..` are not emitted: RFC 3659 leaves them to the client, and a listing that carries
+them makes naive consumers try to open the parent directory.
+
+Timestamps are formatted with an `en_US_POSIX` formatter, so the reply does not change with
+the device locale. The panel's plain `LIST` remains the human view; `MLSD` is what a client
+that needs to diff a directory (a sync tool, a GUI that sorts by date) should ask for.
+
+### UTF-8 negotiation (`OPTS UTF8`)
+
+`OPTS UTF8 ON` answers `200 UTF8 mode enabled.`, `OPTS UTF8 OFF` answers
+`200 UTF8 mode disabled. Names stay UTF-8 on the wire.`, and a bare `OPTS UTF8` reports the
+current state. An unknown option answers `501`, and a known option with a value that is
+neither `ON` nor `OFF` answers `504`.
+
+The switch is honest about what it can do: APFS stores names as UTF-8, and this service has no
+way to transcode them into a legacy codepage, so `OFF` only stops claiming UTF-8 in `FEAT`
+state reporting — names are always sent as UTF-8 bytes. Clients that issue `OPTS UTF8 ON`
+(a very common pre-flight step) get the `200` they expect instead of a `502`.
 
 ASCII transfer mode is rejected. Transfers always use binary bytes and do not perform newline conversion.
 
@@ -146,6 +185,10 @@ All FTP paths are normalized against a virtual `/` and mapped under the browser 
 
 ## Verifying the limits
 
-`scripts/ftp-concurrency-check/run.sh` compiles the service for macOS, starts it on `127.0.0.1:2323` against a temporary root, and drives raw FTP over real sockets. It checks that two sessions can list at the same time on separate passive ports, that the sixth connection is refused with `421`, that a `PASV`-without-connect sequence fails with `425` after about five seconds, that `stop` drops logged-in sessions and aborts an in-flight transfer, and that thirty connect/quit cycles do not leak descriptors.
+`scripts/ftp-concurrency-check/run.sh` compiles the service for macOS, starts it on `127.0.0.1:2323` against a temporary root, and drives raw FTP over real sockets. It checks that two sessions can list at the same time on separate passive ports, that the sixth connection is refused with `421`, that a `PASV`-without-connect sequence fails with `425` after about five seconds, that `stop` drops logged-in sessions and aborts an in-flight transfer, and that thirty connect/quit cycles do not leak descriptors. It also covers the newer
+protocol surface: `FEAT` lists `MLSD` and `UTF8`, `OPTS UTF8 ON`/`OFF` and the bare form all
+answer `200`, an unknown option answers `501`, a bad value answers `504`, and `MLSD` returns
+`type=dir;`/`type=file;` lines with a 14-digit `modify` stamp, a `perm` fact, no `.`/`..`
+entries, and a final `226`.
 
 Simulator XCTest cannot cover these paths, so this script is the practical way to re-check them after touching the socket code.

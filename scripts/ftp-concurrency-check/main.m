@@ -52,11 +52,13 @@ static int readReply(int fd, char *out, size_t cap) {
         }
         line[n] = 0;
         if (n < 3) return code;
+        BOOL hasCode = isdigit((unsigned char)line[0]) && isdigit((unsigned char)line[1]) && isdigit((unsigned char)line[2]);
         int c3 = (line[0]-'0')*100 + (line[1]-'0')*10 + (line[2]-'0');
-        if (code < 0) code = c3;
+        if (code < 0 && hasCode) code = c3;
         if (out && used + n + 2 < cap) { memcpy(out + used, line, n); used += n; out[used++] = '\n'; out[used] = 0; }
-        if (n >= 4 && line[3] == '-') continue;
-        return code;
+        // Multiline replies (FEAT, STAT) put bare text lines between "211-" and the "211 " terminator,
+        // so only a line that carries the same code followed by a space ends the reply.
+        if (hasCode && (n == 3 || line[3] == ' ')) return code;
     }
 }
 
@@ -101,11 +103,11 @@ static int passivePortOnly(int fd, int *portOut) {
     return 0;
 }
 
-static int listing(int fd, char *out, size_t cap) {
+static int commandListing(int fd, const char *command, char *out, size_t cap) {
     int data = openPassive(fd, NULL);
     if (data < 0) return -1;
     char buf[1024];
-    sendLine(fd, "LIST");
+    sendLine(fd, "%s", command);
     if (readReply(fd, buf, sizeof buf) != 150) { close(data); return -1; }
     size_t used = 0;
     if (out && cap) out[0] = 0;
@@ -117,6 +119,10 @@ static int listing(int fd, char *out, size_t cap) {
     }
     close(data);
     return readReply(fd, buf, sizeof buf) == 226 ? 0 : -1;
+}
+
+static int listing(int fd, char *out, size_t cap) {
+    return commandListing(fd, "LIST", out, cap);
 }
 
 
@@ -156,6 +162,7 @@ int main(void) {
         [fm createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:nil];
         [@"alpha" writeToFile:[root stringByAppendingPathComponent:@"file-a.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
         [@"beta" writeToFile:[root stringByAppendingPathComponent:@"file-b.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [fm createDirectoryAtPath:[root stringByAppendingPathComponent:@"subdir"] withIntermediateDirectories:YES attributes:nil error:nil];
         NSMutableData *big = [NSMutableData dataWithLength:24 * 1024 * 1024];
         [big writeToFile:[root stringByAppendingPathComponent:@"big.bin"] atomically:YES];
 
@@ -166,6 +173,7 @@ int main(void) {
         CHECK(started, "service starts on 127.0.0.1:%d", port);
         if (!started) { printf("abort: %s\n", error.localizedDescription.UTF8String); return 1; }
 
+        char reply[512];
         NSDictionary *snapshot = [service statusSnapshot];
         CHECK(snapshot[@"activeSessionCount"] != nil, "statusSnapshot exposes activeSessionCount");
 
@@ -188,13 +196,48 @@ int main(void) {
         CHECK(strstr(list1, "file-a.txt") != NULL && strstr(list2, "file-b.txt") != NULL, "both listings contain the shared root");
         CHECK(service.activeSessionCount == 2, "still 2 sessions after transfers (got %lu)", (unsigned long)service.activeSessionCount);
 
+        printf("\n[1b] FEAT advertises MLSD and UTF8, OPTS toggles UTF8, MLSD is machine readable\n");
+        char feat[2048];
+        sendLine(s1, "FEAT");
+        CHECK(readReply(s1, feat, sizeof feat) == 211, "FEAT answered with 211");
+        CHECK(strstr(feat, "MLSD") != NULL, "FEAT lists MLSD");
+        CHECK(strstr(feat, "UTF8") != NULL, "FEAT lists UTF8");
+
+        sendLine(s1, "OPTS UTF8 ON");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "OPTS UTF8 ON accepted");
+        sendLine(s1, "OPTS UTF8 OFF");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "OPTS UTF8 OFF accepted");
+        sendLine(s1, "OPTS UTF8");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "bare OPTS UTF8 reports the state");
+        CHECK(strstr(reply, "off") != NULL, "state reported as off after the previous command: %s", reply);
+        sendLine(s1, "OPTS UTF8 ON");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "OPTS UTF8 ON restores the default");
+        sendLine(s1, "OPTS NOPE ON");
+        CHECK(readReply(s1, reply, sizeof reply) == 501, "unknown OPTS option answered with 501 (got %s)", reply);
+        sendLine(s1, "OPTS UTF8 MAYBE");
+        CHECK(readReply(s1, reply, sizeof reply) == 504, "OPTS UTF8 with a bad value answered with 504");
+
+        char mlsd[8192];
+        CHECK(commandListing(s1, "MLSD", mlsd, sizeof mlsd) == 0, "MLSD completes with 226");
+        CHECK(strstr(mlsd, "type=file;") != NULL, "MLSD marks regular files");
+        CHECK(strstr(mlsd, "type=dir;") != NULL, "MLSD marks directories");
+        CHECK(strstr(mlsd, "file-a.txt") != NULL, "MLSD lists file-a.txt");
+        CHECK(strstr(mlsd, "size=5;") != NULL, "MLSD carries the 5-byte size of alpha");
+        CHECK(strstr(mlsd, "perm=") != NULL, "MLSD carries a perm fact");
+        CHECK(strstr(mlsd, "modify=") != NULL, "MLSD carries a modify fact");
+        char *modify = strstr(mlsd, "modify=");
+        int modifyDigits = 0;
+        while (modify && modify[7 + modifyDigits] >= '0' && modify[7 + modifyDigits] <= '9') modifyDigits++;
+        CHECK(modifyDigits == 14, "modify is a 14-digit UTC timestamp (got %d)", modifyDigits);
+        CHECK(strstr(mlsd, " .\r\n") == NULL && strstr(mlsd, " ..\r\n") == NULL, "MLSD does not emit . or .. entries");
+        CHECK(strstr(mlsd, "big.bin") != NULL, "MLSD lists every entry in the root");
+
         printf("\n[2] the 6th concurrent session is refused with 421\n");
         int extra[4];
         for (int i = 0; i < 3; i++) { extra[i] = tcpConnect(port); CHECK(extra[i] >= 0 && login(extra[i]) == 0, "session #%d accepted", i + 3); }
         usleep(150000);
         CHECK(service.activeSessionCount == 5, "activeSessionCount == 5 at the cap (got %lu)", (unsigned long)service.activeSessionCount);
         int overflow = tcpConnect(port);
-        char reply[512];
         int code = readReply(overflow, reply, sizeof reply);
         CHECK(code == 421, "6th connection rejected with 421 (got %d)", code);
         CHECK(strstr(reply, "max 5") != NULL, "rejection names the limit: %s", reply);

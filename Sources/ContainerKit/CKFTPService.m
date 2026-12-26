@@ -57,6 +57,7 @@ typedef NS_ENUM(NSInteger, CKFTPServiceErrorCode) {
 #define CODE_CANT_OPEN_DATA         425 // no usable data connection
 #define CODE_TRANSFER_ABORTED       426 // data connection died mid transfer
 #define CODE_LOCAL_ERROR            451 // request aborted by a local failure
+#define CODE_OPTION_UNSUPPORTED     501 // OPTS named an option this server does not know
 #define CODE_NOT_IMPLEMENTED        502 // unknown command
 #define CODE_BAD_SEQUENCE           503 // command out of order
 #define CODE_UNSUPPORTED_PARAMETER  504 // parameter we do not support
@@ -93,12 +94,24 @@ static NSString * const CMD_RNTO = @"RNTO";
 static NSString * const CMD_SIZE = @"SIZE";
 static NSString * const CMD_MDTM = @"MDTM";
 static NSString * const CMD_OPTS = @"OPTS";
+static NSString * const CMD_MLSD = @"MLSD";
 
-// Arguments for TYPE / MODE / STRU.
+// Arguments for TYPE / MODE / STRU / OPTS.
 static NSString * const PARAM_IMAGE_TYPE = @"I";
 static NSString * const PARAM_LOCAL_BYTE_8 = @"L 8";
 static NSString * const PARAM_STREAM_MODE = @"S";
 static NSString * const PARAM_FILE_STRUCTURE = @"F";
+static NSString * const PARAM_UTF8 = @"UTF8";
+static NSString * const PARAM_ON = @"ON";
+static NSString * const PARAM_OFF = @"OFF";
+
+// RFC 3659 facts. `perm` is what the client is allowed to do with the entry, spelled with
+// the letters the RFC defines: a=append c=create d=delete e=enter f=rename l=list
+// m=mkdir p=delete-dir r=retrieve w=store.
+static NSString * const FACT_DIRECTORY_TYPE = @"dir";
+static NSString * const FACT_FILE_TYPE = @"file";
+static NSString * const FACT_DIRECTORY_PERMISSIONS = @"cdeflmp";
+static NSString * const FACT_FILE_PERMISSIONS = @"adfrw";
 
 /// Formats one reply line the way RFC 959 wants it, so only `_sendReply:` and the early
 /// refusals build wire text.
@@ -795,6 +808,7 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
 @property (nonatomic, assign) BOOL userAccepted;
 @property (nonatomic, assign) BOOL authenticated;
 @property (nonatomic, assign) BOOL binaryMode;
+@property (nonatomic, assign) BOOL utf8Enabled;
 @property (nonatomic, assign) BOOL shouldClose;
 @property (nonatomic, copy) NSString *peerAddress;
 @property (nonatomic, assign) int lastReadError;
@@ -822,6 +836,9 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         _serviceIdentifier = [serviceIdentifier copy];
         _cwd = @"/";
         _binaryMode = YES;
+        // RFC 2640 wants UTF-8 on by default; the flag exists so OPTS can report and flip it,
+        // even though every name this service writes is UTF-8 regardless (see -_handleOPTS:).
+        _utf8Enabled = YES;
     }
     return self;
 }
@@ -970,7 +987,7 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
     if ([command isEqualToString:CMD_FEAT]) {
         // Advertise exactly the verbs implemented below, so the list cannot drift.
         NSString *features = [@[CMD_EPSV, CMD_PASV, CMD_SIZE,
-                                CMD_MDTM, @"UTF8"] componentsJoinedByString:@"\r\n "];
+                                CMD_MDTM, CMD_MLSD, PARAM_UTF8] componentsJoinedByString:@"\r\n "];
         [self _sendRaw:[NSString stringWithFormat:@"%ld-Features\r\n %@\r\n%ld End\r\n",
                         (long)CODE_FEATURES, features, (long)CODE_FEATURES]];
         return;
@@ -1030,6 +1047,8 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         [self _handleLIST:argument namesOnly:NO];
     } else if ([command isEqualToString:CMD_NLST]) {
         [self _handleLIST:argument namesOnly:YES];
+    } else if ([command isEqualToString:CMD_MLSD]) {
+        [self _handleMLSD:argument];
     } else if ([command isEqualToString:CMD_RETR]) {
         [self _handleRETR:argument];
     } else if ([command isEqualToString:CMD_STOR]) {
@@ -1051,7 +1070,7 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
     } else if ([command isEqualToString:CMD_MDTM]) {
         [self _handleMDTM:argument];
     } else if ([command isEqualToString:CMD_OPTS]) {
-        [self _sendReply:CODE_COMMAND_OK message:@"OK."];
+        [self _handleOPTS:argument];
     } else {
         [self _sendReply:CODE_NOT_IMPLEMENTED message:@"Command not implemented."];
     }
@@ -1493,8 +1512,118 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
     [self _sendReply:CODE_FILE_STATUS message:[formatter stringFromDate:date]];
 }
 
-- (NSString *)_pathArgumentByRemovingListOptions:(NSString *)argument {
-    NSString *candidate = CKFTPTrim(argument ?: @"");
+- (void)_handleOPTS:(NSString *)argument {
+    NSMutableArray<NSString *> *words = [NSMutableArray array];
+    for (NSString *word in [argument componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]) {
+        if (word.length) {
+            [words addObject:[word uppercaseString]];
+        }
+    }
+
+    NSString *option = words.firstObject ?: @"";
+    if (![option isEqualToString:PARAM_UTF8]) {
+        // RFC 2389 asks for 501 when the option itself is unknown; 504 is for a known option
+        // with a value we cannot honour.
+        [self _sendReply:CODE_OPTION_UNSUPPORTED
+                 message:[NSString stringWithFormat:@"Option %@ is not supported.",
+                          option.length ? option : @"(none)"]];
+        return;
+    }
+
+    // Only the reported state is toggled: APFS stores names as UTF-8, so renaming the wire
+    // encoding would mean transcoding to something lossy. OFF is accepted for symmetry and
+    // so a client that insists on turning UTF-8 off still sees a valid reply.
+    NSString *value = words.count > 1 ? words[1] : @"";
+    if ([value isEqualToString:PARAM_ON]) {
+        _utf8Enabled = YES;
+        [self _sendReply:CODE_COMMAND_OK message:@"UTF8 mode enabled."];
+    } else if ([value isEqualToString:PARAM_OFF]) {
+        _utf8Enabled = NO;
+        [self _sendReply:CODE_COMMAND_OK message:@"UTF8 mode disabled. Names stay UTF-8 on the wire."];
+    } else if (!value.length) {
+        [self _sendReply:CODE_COMMAND_OK message:(_utf8Enabled ? @"UTF8 is on." : @"UTF8 is off.")];
+    } else {
+        [self _sendReply:CODE_UNSUPPORTED_PARAMETER message:@"Use OPTS UTF8 ON or OPTS UTF8 OFF."];
+    }
+}
+
+- (void)_handleMLSD:(NSString *)argument {
+    // RFC 3659 §7.1: the optional path behaves like the LIST argument, so client-side
+    // options such as "-a" are stripped the same way.
+    NSString *listArgument = [self _pathArgumentByRemovingListOptions:argument];
+    NSString *fileSystemPath = nil;
+    if (![self _resolveFTPPath:listArgument
+            requireExistingPath:YES
+                 forWriteTarget:NO
+                    virtualPath:nil
+                 fileSystemPath:&fileSystemPath]) {
+        [self _sendReply:CODE_FILE_UNAVAILABLE message:@"Path unavailable."];
+        return;
+    }
+
+    int dataSocket = [self _acceptDataSocketAfterPreliminaryReply:@"Opening machine-readable directory listing."];
+    if (dataSocket < 0) {
+        return;
+    }
+
+    BOOL sent = [self _sendMLSDForFileSystemPath:fileSystemPath dataSocket:dataSocket];
+    [self _closeDataSocket];
+    [self _sendReply:(sent ? CODE_CLOSING_DATA : CODE_TRANSFER_ABORTED)
+             message:(sent ? @"Transfer complete." : @"Directory listing aborted.")];
+}
+
+- (BOOL)_sendMLSDForFileSystemPath:(NSString *)fileSystemPath dataSocket:(int)dataSocket {
+    BOOL isDirectory = NO;
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    if (![fileManager fileExistsAtPath:fileSystemPath isDirectory:&isDirectory]) {
+        return NO;
+    }
+
+    // MLSD describes a directory, but a client that names a file still deserves an answer
+    // rather than an empty transfer.
+    if (!isDirectory) {
+        return CKFTPWriteString(dataSocket, [self _mlsxLineForPath:fileSystemPath
+                                                       displayName:[fileSystemPath lastPathComponent]]);
+    }
+
+    NSArray<NSString *> *items = [[fileManager contentsOfDirectoryAtPath:fileSystemPath error:nil]
+                                  sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+    for (NSString *item in items) {
+        NSString *childPath = [fileSystemPath stringByAppendingPathComponent:item];
+        if (!CKFTPPathIsInsideRoot(childPath, _rootDirectory)) {
+            continue;
+        }
+        if (!CKFTPWriteString(dataSocket, [self _mlsxLineForPath:childPath displayName:item])) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+- (NSString *)_mlsxLineForPath:(NSString *)path displayName:(NSString *)displayName {
+    NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil] ?: @{};
+    BOOL isDirectory = [attributes[NSFileType] isEqualToString:NSFileTypeDirectory];
+    NSDate *date = attributes[NSFileModificationDate];
+
+    NSMutableString *line = [NSMutableString string];
+    [line appendFormat:@"type=%@;", (isDirectory ? FACT_DIRECTORY_TYPE : FACT_FILE_TYPE)];
+    if (!isDirectory) {
+        [line appendFormat:@"size=%llu;", [attributes[NSFileSize] unsignedLongLongValue]];
+    }
+    if (date) {
+        NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+        formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+        formatter.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+        formatter.dateFormat = @"yyyyMMddHHmmss";
+        [line appendFormat:@"modify=%@;", [formatter stringFromDate:date]];
+    }
+    [line appendFormat:@"perm=%@; %@\r\n",
+     (isDirectory ? FACT_DIRECTORY_PERMISSIONS : FACT_FILE_PERMISSIONS),
+     displayName ?: @""];
+    return line;
+}
+
+- (NSString *)_pathArgumentByRemovingListOptions:(NSString *)argument {    NSString *candidate = CKFTPTrim(argument ?: @"");
     while ([candidate hasPrefix:@"-"]) {
         NSRange space = [candidate rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]];
         if (space.location == NSNotFound) {
