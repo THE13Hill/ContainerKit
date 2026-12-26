@@ -35,8 +35,14 @@ This kit ships two ways to get at it:
 ## Features
 
 - Browse a host app's `Documents` directory or any App Group container
-- Text preview with in-page search, image preview, file sizes and dates
-- Share, delete, rename, create folder
+- Text viewer for `txt`, `log`, `xml`, `plist`, `json` — keyword **highlight**, and
+  a keyword-only **filter** that keeps just the matching lines (computed off the
+  main thread, so a 50 MB log stays responsive). This is the fastest way to find
+  the one failing request or the one wrong value in a config
+- Image viewer for `png`, `jpg`, `jpeg`, `bmp`, `tif`, `tiff`, `webp`, `gif` —
+  full screen, horizontal paging with a page control, so a folder of screenshots
+  or rendered fixtures is one swipe apart
+- File sizes and dates, share, delete, rename, create folder
 - Embedded FTP server so the visible root can be mounted as a filesystem
 - No third-party dependencies: BSD sockets and `pthread` only, no `Network.framework`
 - 29 FTP commands including `PASV` and `EPSV` passive data channels

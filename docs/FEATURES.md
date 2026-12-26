@@ -11,8 +11,18 @@
 
 - Select and invert file selections.
 - Share selected files through `UIActivityViewController`.
-- Preview text-like files: `txt`, `log`, `xml`, `plist`, `json`.
-- Preview common image files: `png`, `jpg`, `jpeg`, `bmp`, `tif`, `tiff`, `webp`, `gif`.
+- View text-like files: `txt`, `log`, `xml`, `plist`, `json`.
+- Keyword **highlight**: every occurrence of the typed keyword is marked in place.
+- Keyword **filter**: the viewer keeps only the lines containing the keyword, and
+  marks the hits inside them. Both operations run on a background queue and are
+  cancelled when a newer request arrives, so a large log does not freeze the UI.
+- Clear the current view without touching the file on disk.
+- View common image files: `png`, `jpg`, `jpeg`, `bmp`, `tif`, `tiff`, `webp`, `gif`.
+- Image viewer pages horizontally through the file with a page control, and
+  re-fits the image when the bounds change (rotation, split view).
+
+The text viewer is read only today: edits are not written back to the file. Writes
+from another device are supported over FTP (`STOR` / `APPE`).
 - Delete selected files.
 - Delete the current folder when it is empty and not the root.
 

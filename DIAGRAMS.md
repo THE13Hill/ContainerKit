@@ -15,7 +15,7 @@ flowchart LR
     direction TB
 
     subgraph KitUI["ContainerKit UI"]
-      Browser["ContainerBrowser<br/>list, preview, share, delete, rename, new folder"]
+      Browser["ContainerBrowser<br/>list, text viewer with keyword filter and highlight,<br/>image viewer with swiping pages, share, delete, rename, new folder"]
       FTPPanel["FTP panel<br/>start / stop, credentials, live client count"]
     end
 
@@ -111,13 +111,15 @@ sequenceDiagram
 ```mermaid
 flowchart TB
   subgraph Roles["Who is on the phone"]
-    Dev["Developer<br/>inspecting shared state, seeding fixtures"]
-    QA["Tester / support<br/>pulling logs and caches without a cable"]
-    EndUser["Power user<br/>moving files in or out of a sandboxed app"]
+    Dev["Developer<br/>reads a log, checks a plist or JSON config,<br/>looks at cached images, seeds fixtures"]
+    QA["Tester / support<br/>finds the failing line in a log,<br/>exports screenshots for a bug report"]
+    EndUser["Power user<br/>moves files in or out of a sandboxed app"]
   end
 
   subgraph Local["Local path — in-app UI"]
-    LView["Browse, preview text and images"]
+    LView["Browse with sizes and dates"]
+    LText["Text viewer: keyword filter keeps matching lines,<br/>keyword highlight marks every hit"]
+    LImage["Image viewer: full screen, swipeable pages"]
     LModify["Delete, rename, new folder"]
     LShare["Share out via the system share sheet"]
     LFTP["Start the FTP service"]
@@ -140,6 +142,8 @@ flowchart TB
   EndUser --> RemotePath
 
   LView --> Containers
+  LText --> Containers
+  LImage --> Containers
   LModify --> Containers
   LShare --> Containers
   LFTP --> Containers
@@ -154,11 +158,13 @@ flowchart TB
 | Operation | On the phone (in-app) | From another device (FTP) | Why it matters |
 |---|---|---|---|
 | List a container | File list with sizes and dates | `LIST` / `NLST` | Read the state a widget or extension actually wrote |
-| Read a file | Text and image preview | `RETR` | Grab a log or a cache file without Xcode |
+| Read a log | Text viewer; keyword filter keeps only the matching lines, highlight marks every hit | `RETR`, then grep locally | Find the one failing request in a 50 MB log without Xcode or a cable |
+| Check a config | Same viewer for `plist` / `json` / `xml`, filter by key name | `RETR` | See the value the extension actually wrote, not the one in your repo |
+| Review images | Image viewer, swipeable pages with a page control | `RETR` per file | Flip through screenshots or rendered fixtures on the phone itself |
 | Write a file | Not in the UI by design | `STOR` / `APPE` | Seed fixtures, fix a corrupted plist, drop in a test asset |
 | Delete / rename | Delete, rename, new folder | `DELE`, `RNFR` + `RNTO`, `MKD`, `RMD` | Clean up between runs without wiping the whole container |
 | Share out | System share sheet | `RETR` into Finder or Explorer | Hand a file to whoever asked for it |
-| Reach App Group data | Yes, the whole point | Yes, same root | The container Apple gives you no tool for |
+| Reach App Group data | Yes, the whole point | Yes, same root | ***The container Apple gives you no tool for*** |
 
 The two paths are deliberately unequal in one respect: destructive writes stay
 off the on-device UI (a stray tap in a demo is expensive) but are available over
