@@ -122,6 +122,14 @@ All FTP paths are normalized against a virtual `/` and mapped under the browser 
 - Active FTP (`PORT`/`EPRT`) is not implemented.
 - TLS/FTPS is not implemented.
 - The service is intended for debug/development file movement inside an app sandbox or App Group container.
+- If a client completes the TCP handshake and receives nothing at all — usually logged as
+  `Connection established, waiting for welcome message` followed by
+  `Connection closed by server` — the port is held by a listening socket that no longer
+  drains its accept queue. Two situations look exactly like this: an earlier run of the app
+  that iOS parked in the background still owns the port, or the app itself is suspended.
+  `startWithRootDirectory:…` therefore probes the loopback address before binding and fails
+  with `… already accepts connections …` instead of silently sharing a dead port. A healthy
+  connection always logs `[CKFTP] session open` in the host app.
 - On real devices, the host app owns any required local-network privacy usage strings in its Info.plist.
 - If a client logs in and disconnects on its own right after the first listing, and every
   later attempt completes the TCP handshake but receives nothing, the service was never

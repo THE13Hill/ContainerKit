@@ -30,6 +30,7 @@ typedef NS_ENUM(NSInteger, CKFTPServiceErrorCode) {
     CKFTPServiceErrorInvalidRoot,
     CKFTPServiceErrorInvalidCredentials,
     CKFTPServiceErrorInvalidPort,
+    CKFTPServiceErrorPortInUse,
     CKFTPServiceErrorSocket
 };
 
@@ -297,8 +298,36 @@ static BOOL CKFTPDirectoryAllowsWriteProbe(NSString *directoryPath) {
     return created;
 }
 
-static void *CKFTPListenerThreadEntry(void *context) {
-    @autoreleasepool {
+// A listener left behind by an earlier run, or by a second copy of the app, keeps the port
+// bound while nobody drains its accept queue. Clients then finish the handshake, receive no
+// greeting at all, and report "connection closed by server". bind() cannot tell that state
+// from a healthy one, so probe the loopback address before binding: an answer means the port
+// is already taken even though our own state is idle.
+static BOOL CKFTPPortAcceptsLocalConnection(uint16_t port) {
+    int probe = socket(AF_INET, SOCK_STREAM, 0);
+    if (probe < 0) {
+        return NO;
+    }
+
+    struct timeval timeout;
+    timeout.tv_sec = 0;
+    timeout.tv_usec = 200 * 1000;
+    setsockopt(probe, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+    CKFTPSetNoSigPipe(probe);
+
+    struct sockaddr_in address;
+    memset(&address, 0, sizeof(address));
+    address.sin_len = sizeof(address);
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_port = htons(port);
+
+    BOOL answered = connect(probe, (struct sockaddr *)&address, sizeof(address)) == 0;
+    close(probe);
+    return answered;
+}
+
+static void *CKFTPListenerThreadEntry(void *context) {    @autoreleasepool {
         CKFTPService *service = (__bridge_transfer CKFTPService *)context;
         [service _listenerThreadMain];
     }
@@ -472,6 +501,18 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         }
         if (error) {
             *error = CKFTPError(CKFTPServiceErrorInvalidPort, @"FTP port must be between 1 and 65535.");
+        }
+        return NO;
+    }
+
+    if (CKFTPPortAcceptsLocalConnection((uint16_t)port)) {
+        @synchronized (self) {
+            _state = CKFTPServiceStateIdle;
+        }
+        if (error) {
+            *error = CKFTPError(CKFTPServiceErrorPortInUse,
+                [NSString stringWithFormat:@"Port %lu already accepts connections, most likely an earlier run of this app that iOS has parked in the background. Terminate every copy of the app, or serve on another port.",
+                 (unsigned long)port]);
         }
         return NO;
     }
@@ -710,6 +751,7 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         if (result == 0) {
             pthread_detach(clientThread);
         } else {
+            NSLog(@"[CKFTP] unable to start session thread: %s", strerror(result));
             [self _sessionDidFinish:session];
             CFRelease(clientContext);
         }
@@ -783,6 +825,9 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
 
 - (void)run {
     [self _sendReply:CODE_SERVICE_READY message:[NSString stringWithFormat:@"Welcome, ContainerKit FTP ready (%@)", _serviceIdentifier]];
+    // One line per connection: without it a client that never receives the greeting leaves no
+    // trace on this side, which is exactly the state that is hardest to diagnose remotely.
+    NSLog(@"[CKFTP] session open (fd=%d, root=%@)", _controlSocket, _rootDirectory);
 
     while (!_shouldClose) {
         NSString *line = [self _readLine];
@@ -791,6 +836,8 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
         }
         [self _handleCommandLine:line];
     }
+
+    NSLog(@"[CKFTP] session closed (fd=%d)", _controlSocket);
 
     // Release descriptors here rather than relying on -dealloc: a long-lived tool that
     // accepts and drops many connections must not accumulate open sockets.
