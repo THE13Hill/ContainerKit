@@ -1,16 +1,16 @@
 # Contributing
 
-Thanks for helping improve AppGroupBrowserKit.
+Thanks for helping improve ContainerKit.
 
 ## Before opening a pull request
 
 - Explain the user-visible or maintenance problem in the pull request description.
 - Add or update tests when behaviour changes.
-- Build the framework and run the `AppGroupBrowserKitTests` scheme on an iOS Simulator:
+- Build the framework and run the `ContainerKitTests` scheme on an iOS Simulator:
 
   ```sh
-  xcodebuild -project AppGroupBrowserKit.xcodeproj \
-    -scheme AppGroupBrowserKitTests \
+  xcodebuild -project ContainerKit.xcodeproj \
+    -scheme ContainerKitTests \
     -destination 'platform=iOS Simulator,name=iPhone 15' \
     test
   ```
@@ -41,7 +41,7 @@ period. Examples:
 ```
 [fix]: keep listener alive across Wi-Fi handover
 [refactor]: split root resolution out of the browser controller
-[misc]: tidy comment wording in AGBFTPService
+[misc]: tidy comment wording in CKFTPService
 ```
 
 ## Pull requests

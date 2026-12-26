@@ -1,6 +1,6 @@
-# AppGroupBrowserKit Documentation
+# ContainerKit Documentation
 
-AppGroupBrowserKit is an embeddable iOS framework for browsing writable app storage from a themed file-browser view controller. It can inspect either the host app's Documents directory or an App Group container, preview common files, share and delete files, and now expose the same root over a small built-in binary FTP service.
+ContainerKit is an embeddable iOS framework for browsing writable app storage from a themed file-browser view controller. It can inspect either the host app's Documents directory or an App Group container, preview common files, share and delete files, and now expose the same root over a small built-in binary FTP service.
 
 ## Documents
 
@@ -14,10 +14,10 @@ AppGroupBrowserKit is an embeddable iOS framework for browsing writable app stor
 
 ```mermaid
 flowchart LR
-    HostApp[Host App] -->|presents or pushes| AGB[AppGroupBrowser]
-    AGB -->|lists root| Storage[(Documents or App Group)]
-    AGB -->|previews text| Reading[AGBSimpleReadingVC]
-    AGB -->|previews images| Image[AGBSimpleImageVC]
-    AGB -->|starts/stops| FTP[AGBFTPService]
+    HostApp[Host App] -->|presents or pushes| CK[ContainerBrowser]
+    CK -->|lists root| Storage[(Documents or App Group)]
+    CK -->|previews text| Reading[CKSimpleReadingVC]
+    CK -->|previews images| Image[CKSimpleImageVC]
+    CK -->|starts/stops| FTP[CKFTPService]
     FTP -->|binary FTP operations| Storage
 ```

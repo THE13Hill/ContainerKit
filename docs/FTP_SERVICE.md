@@ -2,7 +2,7 @@
 
 ## Overview
 
-AppGroupBrowserKit includes a small built-in FTP service for moving files in and out of the same writable directory shown by `AppGroupBrowser`.
+ContainerKit includes a small built-in FTP service for moving files in and out of the same writable directory shown by `ContainerBrowser`.
 
 The implementation is intentionally framework-local:
 
@@ -16,9 +16,9 @@ The implementation is intentionally framework-local:
 ```mermaid
 sequenceDiagram
     participant User
-    participant Browser as AppGroupBrowser
-    participant Panel as AGBFTPServiceViewController
-    participant Service as AGBFTPService
+    participant Browser as ContainerBrowser
+    participant Panel as CKFTPServiceViewController
+    participant Service as CKFTPService
 
     User->>Browser: Tap FTP
     alt Service is idle
@@ -38,8 +38,8 @@ sequenceDiagram
 
 | Setting | Default |
 | --- | --- |
-| Username | `agb` |
-| Password | `agb` |
+| Username | `ck` |
+| Password | `ck` |
 | Port | `2121` |
 | Root | The browser starting root: Documents or App Group container |
 
@@ -47,7 +47,7 @@ Port `2121` is used instead of port `21` because low-numbered ports are normally
 
 ## Internal Status Model
 
-`AGBFTPService` is a browser-internal singleton. It is not exported as caller-facing SDK API; host apps should use `AppGroupBrowser` and let the browser own FTP lifecycle, status, and user prompts.
+`CKFTPService` is a browser-internal singleton. It is not exported as caller-facing SDK API; host apps should use `ContainerBrowser` and let the browser own FTP lifecycle, status, and user prompts.
 
 The snapshot contains:
 
@@ -62,7 +62,7 @@ The browser UI uses root-aware status checks to decide whether the singleton bel
 When the service is running, the FTP panel shows active non-loopback IPv4 interface addresses in the status area above the running port, because the listener binds to all IPv4 interfaces instead of one selected network interface.
 The panel action button changes from `Start` to `Stop` while running; tapping `Start` or `Stop` asks for confirmation before the listener is started or stopped.
 
-The service is intentionally a singleton. Only one browser root can be served at a time. If a host app opens multiple `AppGroupBrowser` instances, only the instance whose root matches the active FTP root shows service status or a green browser FTP button. Starting FTP from a different root while the singleton is busy asks whether to stop the active root and start the current root directly.
+The service is intentionally a singleton. Only one browser root can be served at a time. If a host app opens multiple `ContainerBrowser` instances, only the instance whose root matches the active FTP root shows service status or a green browser FTP button. Starting FTP from a different root while the singleton is busy asks whether to stop the active root and start the current root directly.
 
 ## Protocol Support
 
@@ -101,7 +101,7 @@ flowchart TD
 
 ## Concurrency and Limits
 
-Every accepted control connection gets its own `AGBFTPClientSession` on a detached pthread, so several clients (or one client opening parallel connections) can work at once. All mutable state is per session — working directory, login state, pending rename source, and the passive data socket — and each `PASV`/`EPSV` binds an ephemeral port, so two sessions never fight over one data port.
+Every accepted control connection gets its own `CKFTPClientSession` on a detached pthread, so several clients (or one client opening parallel connections) can work at once. All mutable state is per session — working directory, login state, pending rename source, and the passive data socket — and each `PASV`/`EPSV` binds an ephemeral port, so two sessions never fight over one data port.
 
 | Limit | Value | Behaviour when hit |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ Every accepted control connection gets its own `AGBFTPClientSession` on a detach
 
 Transfers run on the session thread, so a stalled download pins that session but never the listener or another session. Clients that want parallel transfers should open a second control connection, which the admission limit allows up to 5 in total.
 
-`ActiveSessionCount` is observable through `AGBFTPService.activeSessionCount` and `statusSnapshot[@"activeSessionCount"]`; the FTP panel renders it as `Clients:`.
+`ActiveSessionCount` is observable through `CKFTPService.activeSessionCount` and `statusSnapshot[@"activeSessionCount"]`; the FTP panel renders it as `Clients:`.
 
 ## Root Safety
 

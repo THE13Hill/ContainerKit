@@ -28,7 +28,7 @@ around during development.
 
 - Credentials and file contents travel in plain text.
 - The listener binds all interfaces on the device.
-- The default credentials (`agb` / `agb`) are public and shared by every install.
+- The default credentials (`ck` / `ck`) are public and shared by every install.
 - Write operations are enabled: `STOR`, `APPE`, `DELE`, `RMD`, `RNFR`/`RNTO`.
 
 Anyone who can reach the port can read and modify the exposed directory while

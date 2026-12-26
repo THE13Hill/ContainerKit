@@ -1,0 +1,801 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 70;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CK001000000000000001 /* ContainerBrowser.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000001 /* ContainerBrowser.m */; };
+		CK001000000000000002 /* CKBrowserFileCell.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000002 /* CKBrowserFileCell.m */; };
+		CK001000000000000003 /* CKUtilities.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000003 /* CKUtilities.m */; };
+		CK001000000000000004 /* CKImageUtil.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000004 /* CKImageUtil.m */; };
+		CK001000000000000005 /* CKSimpleReadingVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000005 /* CKSimpleReadingVC.swift */; };
+		CK001000000000000006 /* UIImage+CK.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000006 /* UIImage+CK.swift */; };
+		CK00100000000000000A /* CKAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CK00200000000000000A /* CKAssets.xcassets */; };
+		CK00100000000000000B /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CK00200000000000000B /* UIKit.framework */; };
+		CK00100000000000000C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CK00200000000000000C /* Foundation.framework */; };
+		CK00100000000000000D /* ContainerBrowser.h in Headers */ = {isa = PBXBuildFile; fileRef = CK00200000000000000D /* ContainerBrowser.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		CK00100000000000000E /* CKBrowserFileCell.h in Headers */ = {isa = PBXBuildFile; fileRef = CK00200000000000000E /* CKBrowserFileCell.h */; };
+		CK00100000000000000F /* CKUtilities.h in Headers */ = {isa = PBXBuildFile; fileRef = CK00200000000000000F /* CKUtilities.h */; };
+		CK001000000000000010 /* CKImageUtil.h in Headers */ = {isa = PBXBuildFile; fileRef = CK002000000000000010 /* CKImageUtil.h */; };
+		CK001000000000000011 /* CKSimpleImageVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000011 /* CKSimpleImageVC.swift */; };
+		CK001000000000000012 /* CKFTPService.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000013 /* CKFTPService.m */; };
+		CK001000000000000013 /* CKFTPServiceViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000015 /* CKFTPServiceViewController.m */; };
+		CK001000000000000014 /* CKFTPService.h in Headers */ = {isa = PBXBuildFile; fileRef = CK002000000000000012 /* CKFTPService.h */; };
+		CK001000000000000015 /* ContainerKit.h in Headers */ = {isa = PBXBuildFile; fileRef = CK002000000000000016 /* ContainerKit.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		CK001000000000000016 /* CKInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = CK002000000000000017 /* CKInfo.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		CK001000000000000017 /* CKInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = CK002000000000000018 /* CKInfo.m */; };
+		B7DE2E9A2F62A65000E8A532 /* ContainerKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CK003000000000000001 /* ContainerKit.framework */; };
+		B7DE2E9B2F62A65000E8A532 /* ContainerKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = CK003000000000000001 /* ContainerKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		TST001000000000000001 /* ContainerKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CK003000000000000001 /* ContainerKit.framework */; };
+		TST001000000000000002 /* ContainerKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TST002000000000000001 /* ContainerKitTests.swift */; };
+		TST001000000000000003 /* ContainerKitInternalTests.m in Sources */ = {isa = PBXBuildFile; fileRef = TST002000000000000002 /* ContainerKitInternalTests.m */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B7DE2E9C2F62A65000E8A532 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CK00A000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CK007000000000000001;
+			remoteInfo = ContainerKit;
+		};
+		B7DE2EA92F62ACF100E8A532 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CK00A000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B7DE2E682F62A61700E8A532;
+			remoteInfo = CKTestApp;
+		};
+		TST00C000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CK00A000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CK007000000000000001;
+			remoteInfo = ContainerKit;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B7DE2E9E2F62A65000E8A532 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				B7DE2E9B2F62A65000E8A532 /* ContainerKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		CK002000000000000001 /* ContainerBrowser.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContainerBrowser.m; sourceTree = "<group>"; };
+		CK002000000000000002 /* CKBrowserFileCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKBrowserFileCell.m; sourceTree = "<group>"; };
+		CK002000000000000003 /* CKUtilities.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKUtilities.m; sourceTree = "<group>"; };
+		CK002000000000000004 /* CKImageUtil.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKImageUtil.m; sourceTree = "<group>"; };
+		CK002000000000000005 /* CKSimpleReadingVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CKSimpleReadingVC.swift; sourceTree = "<group>"; };
+		CK002000000000000006 /* UIImage+CK.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIImage+CK.swift"; sourceTree = "<group>"; };
+		CK00200000000000000A /* CKAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = CKAssets.xcassets; sourceTree = "<group>"; };
+		CK00200000000000000B /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		CK00200000000000000C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		CK00200000000000000D /* ContainerBrowser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ContainerBrowser.h; sourceTree = "<group>"; };
+		CK00200000000000000E /* CKBrowserFileCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKBrowserFileCell.h; sourceTree = "<group>"; };
+		CK00200000000000000F /* CKUtilities.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKUtilities.h; sourceTree = "<group>"; };
+		CK002000000000000010 /* CKImageUtil.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKImageUtil.h; sourceTree = "<group>"; };
+		CK002000000000000011 /* CKSimpleImageVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CKSimpleImageVC.swift; sourceTree = "<group>"; };
+		CK002000000000000012 /* CKFTPService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKFTPService.h; sourceTree = "<group>"; };
+		CK002000000000000013 /* CKFTPService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKFTPService.m; sourceTree = "<group>"; };
+		CK002000000000000014 /* CKFTPServiceViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKFTPServiceViewController.h; sourceTree = "<group>"; };
+		CK002000000000000015 /* CKFTPServiceViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKFTPServiceViewController.m; sourceTree = "<group>"; };
+		CK002000000000000016 /* ContainerKit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ContainerKit.h; sourceTree = "<group>"; };
+		CK002000000000000017 /* CKInfo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKInfo.h; sourceTree = "<group>"; };
+		CK002000000000000018 /* CKInfo.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKInfo.m; sourceTree = "<group>"; };
+		CK003000000000000001 /* ContainerKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ContainerKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7DE2E642F62A59100E8A532 /* ContainerKitTests.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = ContainerKitTests.xctestplan; sourceTree = "<group>"; };
+		B7DE2E692F62A61700E8A532 /* CKTestApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CKTestApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		TST002000000000000001 /* ContainerKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContainerKitTests.swift; sourceTree = "<group>"; };
+		TST002000000000000002 /* ContainerKitInternalTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContainerKitInternalTests.m; sourceTree = "<group>"; };
+		TST003000000000000001 /* ContainerKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ContainerKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B7DE2E902F62A61900E8A532 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B7DE2E682F62A61700E8A532 /* CKTestApp */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B7DE2E6A2F62A61700E8A532 /* CKTestApp */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (B7DE2E902F62A61900E8A532 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = CKTestApp; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CK004000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CK00100000000000000B /* UIKit.framework in Frameworks */,
+				CK00100000000000000C /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7DE2E662F62A61700E8A532 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7DE2E9A2F62A65000E8A532 /* ContainerKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		TST008000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TST001000000000000001 /* ContainerKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CK005000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				B7DE2E642F62A59100E8A532 /* ContainerKitTests.xctestplan */,
+				CK005000000000000002 /* ContainerKit */,
+				TST005000000000000001 /* ContainerKitTests */,
+				B7DE2E6A2F62A61700E8A532 /* CKTestApp */,
+				CK005000000000000003 /* Products */,
+				CK005000000000000004 /* Frameworks */,
+			);
+			sourceTree = "<group>";
+		};
+		CK005000000000000002 /* ContainerKit */ = {
+			isa = PBXGroup;
+			children = (
+				CK005000000000000005 /* ContainerKit */,
+				CK005000000000000006 /* Resources */,
+			);
+			path = ContainerKit;
+			sourceTree = "<group>";
+		};
+		CK005000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CK003000000000000001 /* ContainerKit.framework */,
+				TST003000000000000001 /* ContainerKitTests.xctest */,
+				B7DE2E692F62A61700E8A532 /* CKTestApp.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CK005000000000000004 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				CK00200000000000000B /* UIKit.framework */,
+				CK00200000000000000C /* Foundation.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		CK005000000000000005 /* ContainerKit */ = {
+			isa = PBXGroup;
+			children = (
+				CK002000000000000016 /* ContainerKit.h */,
+				CK00200000000000000D /* ContainerBrowser.h */,
+				CK002000000000000001 /* ContainerBrowser.m */,
+				CK00200000000000000E /* CKBrowserFileCell.h */,
+				CK002000000000000002 /* CKBrowserFileCell.m */,
+				CK00200000000000000F /* CKUtilities.h */,
+				CK002000000000000003 /* CKUtilities.m */,
+				CK002000000000000010 /* CKImageUtil.h */,
+				CK002000000000000004 /* CKImageUtil.m */,
+				CK002000000000000012 /* CKFTPService.h */,
+				CK002000000000000013 /* CKFTPService.m */,
+				CK002000000000000014 /* CKFTPServiceViewController.h */,
+				CK002000000000000015 /* CKFTPServiceViewController.m */,
+				CK002000000000000017 /* CKInfo.h */,
+				CK002000000000000018 /* CKInfo.m */,
+				CK002000000000000005 /* CKSimpleReadingVC.swift */,
+				CK002000000000000011 /* CKSimpleImageVC.swift */,
+				CK002000000000000006 /* UIImage+CK.swift */,
+			);
+			path = ContainerKit;
+			sourceTree = "<group>";
+		};
+		CK005000000000000006 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				CK00200000000000000A /* CKAssets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		TST005000000000000001 /* ContainerKitTests */ = {
+			isa = PBXGroup;
+			children = (
+				TST002000000000000001 /* ContainerKitTests.swift */,
+				TST002000000000000002 /* ContainerKitInternalTests.m */,
+			);
+			path = ContainerKitTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		CK006000000000000001 /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CK00100000000000000D /* ContainerBrowser.h in Headers */,
+				CK001000000000000015 /* ContainerKit.h in Headers */,
+				CK00100000000000000E /* CKBrowserFileCell.h in Headers */,
+				CK00100000000000000F /* CKUtilities.h in Headers */,
+				CK001000000000000010 /* CKImageUtil.h in Headers */,
+				CK001000000000000014 /* CKFTPService.h in Headers */,
+				CK001000000000000016 /* CKInfo.h in Headers */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXHeadersBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		CK007000000000000001 /* ContainerKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CK009000000000000002 /* Build configuration list for PBXNativeTarget "ContainerKit" */;
+			buildPhases = (
+				CK008000000000000001 /* Sources */,
+				CK006000000000000001 /* Headers */,
+				CK004000000000000001 /* Frameworks */,
+				CK008000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ContainerKit;
+			productName = ContainerKit;
+			productReference = CK003000000000000001 /* ContainerKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		B7DE2E682F62A61700E8A532 /* CKTestApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7DE2E912F62A61900E8A532 /* Build configuration list for PBXNativeTarget "CKTestApp" */;
+			buildPhases = (
+				B7DE2E652F62A61700E8A532 /* Sources */,
+				B7DE2E662F62A61700E8A532 /* Frameworks */,
+				B7DE2E672F62A61700E8A532 /* Resources */,
+				B7DE2E9E2F62A65000E8A532 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B7DE2E9D2F62A65000E8A532 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B7DE2E6A2F62A61700E8A532 /* CKTestApp */,
+			);
+			name = CKTestApp;
+			packageProductDependencies = (
+			);
+			productName = CKTestApp;
+			productReference = B7DE2E692F62A61700E8A532 /* CKTestApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		TST007000000000000001 /* ContainerKitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = TST009000000000000001 /* Build configuration list for PBXNativeTarget "ContainerKitTests" */;
+			buildPhases = (
+				TST008000000000000001 /* Sources */,
+				TST008000000000000002 /* Frameworks */,
+				TST008000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				TST00D000000000000001 /* PBXTargetDependency */,
+				B7DE2EAA2F62ACF100E8A532 /* PBXTargetDependency */,
+			);
+			name = ContainerKitTests;
+			productName = ContainerKitTests;
+			productReference = TST003000000000000001 /* ContainerKitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CK00A000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2630;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					B7DE2E682F62A61700E8A532 = {
+						CreatedOnToolsVersion = 26.3;
+						LastSwiftMigration = 2630;
+					};
+					TST007000000000000001 = {
+						TestTargetID = B7DE2E682F62A61700E8A532;
+					};
+				};
+			};
+			buildConfigurationList = CK009000000000000001 /* Build configuration list for PBXProject "ContainerKit" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = CK005000000000000001;
+			productRefGroup = CK005000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CK007000000000000001 /* ContainerKit */,
+				TST007000000000000001 /* ContainerKitTests */,
+				B7DE2E682F62A61700E8A532 /* CKTestApp */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CK008000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CK00100000000000000A /* CKAssets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7DE2E672F62A61700E8A532 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		TST008000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CK008000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CK001000000000000001 /* ContainerBrowser.m in Sources */,
+				CK001000000000000002 /* CKBrowserFileCell.m in Sources */,
+				CK001000000000000003 /* CKUtilities.m in Sources */,
+				CK001000000000000004 /* CKImageUtil.m in Sources */,
+				CK001000000000000012 /* CKFTPService.m in Sources */,
+				CK001000000000000013 /* CKFTPServiceViewController.m in Sources */,
+				CK001000000000000017 /* CKInfo.m in Sources */,
+				CK001000000000000005 /* CKSimpleReadingVC.swift in Sources */,
+				CK001000000000000006 /* UIImage+CK.swift in Sources */,
+				CK001000000000000011 /* CKSimpleImageVC.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7DE2E652F62A61700E8A532 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		TST008000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TST001000000000000002 /* ContainerKitTests.swift in Sources */,
+				TST001000000000000003 /* ContainerKitInternalTests.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B7DE2E9D2F62A65000E8A532 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CK007000000000000001 /* ContainerKit */;
+			targetProxy = B7DE2E9C2F62A65000E8A532 /* PBXContainerItemProxy */;
+		};
+		B7DE2EAA2F62ACF100E8A532 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B7DE2E682F62A61700E8A532 /* CKTestApp */;
+			targetProxy = B7DE2EA92F62ACF100E8A532 /* PBXContainerItemProxy */;
+		};
+		TST00D000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CK007000000000000001 /* ContainerKit */;
+			targetProxy = TST00C000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		CK00B000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		CK00B000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_OPTIMIZATION_LEVEL = s;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		CK00B000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(DERIVED_FILE_DIR)",
+					"$(BUILD_DIR)/Intermediates.noindex/$(PROJECT_NAME).build/$(CONFIGURATION)-$(SDK)/$(PROJECT_NAME).build/Objects-normal/$(CURRENT_ARCH)",
+				);
+				INFOPLIST_KEY_CFBundleDisplayName = ContainerKit;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.containerkit;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "ContainerKit-Swift.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CK00B000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(DERIVED_FILE_DIR)",
+					"$(BUILD_DIR)/Intermediates.noindex/$(PROJECT_NAME).build/$(CONFIGURATION)-$(SDK)/$(PROJECT_NAME).build/Objects-normal/$(CURRENT_ARCH)",
+				);
+				INFOPLIST_KEY_CFBundleDisplayName = ContainerKit;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.containerkit;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "ContainerKit-Swift.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B7DE2E922F62A61900E8A532 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = CKTestApp/CKTestApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CKTestApp/Info.plist;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 13;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.9;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.ck.Demo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "CKTestApp/CKTestApp-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B7DE2E932F62A61900E8A532 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = CKTestApp/CKTestApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CKTestApp/Info.plist;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 13;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.ck.Demo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "CKTestApp/CKTestApp-Bridging-Header.h";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		TST00B000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ANALYZER_NONNULL = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.containerkit.tests;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "CKTestApp/CKTestApp-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CKTestApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CKTestApp";
+			};
+			name = Debug;
+		};
+		TST00B000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ANALYZER_NONNULL = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.containerkit.tests;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "CKTestApp/CKTestApp-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CKTestApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CKTestApp";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CK009000000000000001 /* Build configuration list for PBXProject "ContainerKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CK00B000000000000001 /* Debug */,
+				CK00B000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CK009000000000000002 /* Build configuration list for PBXNativeTarget "ContainerKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CK00B000000000000003 /* Debug */,
+				CK00B000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B7DE2E912F62A61900E8A532 /* Build configuration list for PBXNativeTarget "CKTestApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B7DE2E922F62A61900E8A532 /* Debug */,
+				B7DE2E932F62A61900E8A532 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		TST009000000000000001 /* Build configuration list for PBXNativeTarget "ContainerKitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				TST00B000000000000001 /* Debug */,
+				TST00B000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = CK00A000000000000001 /* Project object */;
+}

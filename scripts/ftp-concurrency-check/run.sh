@@ -7,12 +7,12 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-src="$root/AppGroupBrowserKit/AppGroupBrowserKit"
-out="${TMPDIR:-/tmp}/agb-ftp-concurrency-check"
+src="$root/ContainerKit/ContainerKit"
+out="${TMPDIR:-/tmp}/ck-ftp-concurrency-check"
 mkdir -p "$out"
 
 clang -x objective-c -fobjc-arc -fblocks \
-    "$here/main.m" "$src/AGBFTPService.m" -I"$src" \
+    "$here/main.m" "$src/CKFTPService.m" -I"$src" \
     -framework Foundation -o "$out/ftp-concurrency-check"
 
 exec "$out/ftp-concurrency-check"

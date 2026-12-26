@@ -2,16 +2,16 @@
 
 ## Integration Flow
 
-1. The host app links and embeds `AppGroupBrowserKit.framework`.
-2. The host app creates `AppGroupBrowser`.
+1. The host app links and embeds `ContainerKit.framework`.
+2. The host app creates `ContainerBrowser`.
 3. The host app sets `isAppSpace` and, when needed, `appGroupIdentifier`.
 4. The host app presents the browser directly or wraps it in a `UINavigationController`.
-5. `AppGroupBrowser` resolves the root directory and loads directory entries.
+5. `ContainerBrowser` resolves the root directory and loads directory entries.
 
 ```mermaid
 sequenceDiagram
     participant App as Host App
-    participant Browser as AppGroupBrowser
+    participant Browser as ContainerBrowser
     participant FS as File System
 
     App->>Browser: init + configure root mode

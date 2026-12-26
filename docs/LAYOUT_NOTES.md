@@ -53,7 +53,7 @@ That has one consequence worth knowing. A button's highlighted background image
 is drawn as **contents**, and `cornerRadius` does not clip contents, so a plain
 1x1 stretched pixel renders square corners inside a rounded border. The images
 are therefore pre-rounded and stretched through cap insets
-(`AGBKImageUtil roundedImageWithColor:cornerRadius:`, plus a small
+(`CKImageUtil roundedImageWithColor:cornerRadius:`, plus a small
 `highlightedBackgroundImageForButton:color:` convenience that derives the radius
 from the button's own layer): radius 5 and 8 buttons get a radius 3 and 6 image,
 because the border is drawn inset and the fill has to stop at its inner edge.

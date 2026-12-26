@@ -1,8 +1,13 @@
-# AppGroupBrowserKit
+# ContainerKit
 
-Look inside an iOS app's **App Group container** — or its Documents directory —
-from a desktop file manager. No Xcode, no cable, no additional app to install on
-the Mac or PC.
+Look inside an iOS app's **container** — the App sandbox `Documents` directory or
+an **App Group** container shared with extensions and widgets — from a desktop
+file manager. No Xcode, no cable, no additional app to install on the Mac or PC.
+
+The name is deliberate: an App Group is only one of the containers worth opening,
+so `ContainerBrowser` takes either root (`isAppSpace` for the host app's own
+sandbox, an `appGroupIdentifier` for a group) and the FTP service serves whichever
+one you are looking at.
 
 ## The gap this fills
 
@@ -20,7 +25,7 @@ something breaks.
 
 This kit ships two ways to get at it:
 
-1. **`AppGroupBrowser`** — a built-in view controller: file list, previews
+1. **`ContainerBrowser`** — a built-in view controller: file list, previews
    (text and images), share, delete, rename, new folder.
 2. **A built-in FTP service** — start it in the browser and mount the same
    directory from Finder (`⌘K`), Windows Explorer, FileZilla, Transmit, or
@@ -29,7 +34,7 @@ This kit ships two ways to get at it:
 
 ## Features
 
-- Browse either the app's Documents directory or an App Group container
+- Browse a host app's `Documents` directory or any App Group container
 - Text preview with in-page search, image preview, file sizes and dates
 - Share, delete, rename, create folder
 - Embedded FTP server so the visible root can be mounted as a filesystem
@@ -45,19 +50,19 @@ This kit ships two ways to get at it:
 
 ## Install
 
-1. Add `AppGroupBrowserKit.xcodeproj` to your workspace, or drag it into your
+1. Add `ContainerKit.xcodeproj` to your workspace, or drag it into your
    app project.
 2. In the app target: **General → Frameworks, Libraries, and Embedded Content**
-   → **+** → add **AppGroupBrowserKit.framework**, set to **Embed & Sign**.
+   → **+** → add **ContainerKit.framework**, set to **Embed & Sign**.
 
 ## Usage
 
 Swift:
 
 ```swift
-import AppGroupBrowserKit
+import ContainerKit
 
-let browser = AppGroupBrowser()
+let browser = ContainerBrowser()
 browser.isAppSpace = false
 browser.appGroupIdentifier = "group.com.your.app"
 present(browser, animated: true)
@@ -66,9 +71,9 @@ present(browser, animated: true)
 Objective-C:
 
 ```objc
-@import AppGroupBrowserKit;
+@import ContainerKit;
 
-AppGroupBrowser *browser = [[AppGroupBrowser alloc] init];
+ContainerBrowser *browser = [[ContainerBrowser alloc] init];
 browser.isAppSpace = NO;
 browser.appGroupIdentifier = @"group.com.your.app";
 [self presentViewController:browser animated:YES completion:nil];
@@ -81,7 +86,7 @@ browser.appGroupIdentifier = @"group.com.your.app";
 | `isAppSpace` | `YES` shows the app's Documents directory; `NO` uses the App Group container |
 | `appGroupIdentifier` | Required when `isAppSpace == NO` |
 | `selecteIndex:` | Selects a visible row programmatically |
-| `AGBInfo` | `version` / `build` / `versionText` from the framework bundle |
+| `CKInfo` | `version` / `build` / `versionText` from the framework bundle |
 
 ## Mounting it from the desktop
 
@@ -94,7 +99,7 @@ browser.appGroupIdentifier = @"group.com.your.app";
 | Setting | Default |
 |---|---|
 | Port | `2121` (not `21`, which is privileged) |
-| Username / password | `agb` / `agb` |
+| Username / password | `ck` / `ck` |
 | Root | Whatever root the browser is showing — Documents or the App Group container |
 
 The FTP service is owned by the browser: host apps never call its API directly.
@@ -116,19 +121,19 @@ and per-launch generated credentials are the obvious next steps — see
 
 ## Building
 
-Open `AppGroupBrowserKit.xcodeproj`, select the **AppGroupBrowserKit**
-scheme, build. The output is `AppGroupBrowserKit.framework`.
+Open `ContainerKit.xcodeproj`, select the **ContainerKit**
+scheme, build. The output is `ContainerKit.framework`.
 
 ## Testing
 
-The tests live in `AppGroupBrowserKitTests` and run inside the **AGBTestApp**
+The tests live in `ContainerKitTests` and run inside the **CKTestApp**
 host application, because a framework is not executable. Select the
-`AppGroupBrowserKitTests` scheme, pick an iOS Simulator destination, and press
+`ContainerKitTests` scheme, pick an iOS Simulator destination, and press
 ⌘U. From the command line:
 
 ```sh
-xcodebuild -project AppGroupBrowserKit.xcodeproj \
-  -scheme AppGroupBrowserKitTests \
+xcodebuild -project ContainerKit.xcodeproj \
+  -scheme ContainerKitTests \
   -destination 'platform=iOS Simulator,name=iPhone 15' \
   test
 ```

@@ -1,0 +1,24 @@
+{
+  "configurations" : [
+    {
+      "id" : "D78A9531-4CFE-4E82-BAA3-A857FD43BB91",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "performanceAntipatternCheckerEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:ContainerKit.xcodeproj",
+        "identifier" : "TST007000000000000001",
+        "name" : "ContainerKitTests"
+      }
+    }
+  ],
+  "version" : 1
+}

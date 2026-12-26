@@ -8,7 +8,7 @@
 //
 
 #import <Foundation/Foundation.h>
-#import "AGBFTPService.h"
+#import "CKFTPService.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -71,9 +71,9 @@ static void sendLine(int fd, const char *fmt, ...) {
 static int login(int fd) {
     char buf[2048];
     if (readReply(fd, buf, sizeof buf) != 220) return -1;
-    sendLine(fd, "USER agb");
+    sendLine(fd, "USER ck");
     if (readReply(fd, buf, sizeof buf) != 331) return -1;
-    sendLine(fd, "PASS agb");
+    sendLine(fd, "PASS ck");
     return readReply(fd, buf, sizeof buf) == 230 ? 0 : -1;
 }
 
@@ -134,7 +134,7 @@ static double now(void) {
 }
 
 
-static BOOL waitForSessions(AGBFTPService *service, NSUInteger expected, double seconds) {
+static BOOL waitForSessions(CKFTPService *service, NSUInteger expected, double seconds) {
     double deadline = now() + seconds;
     while (now() < deadline) {
         if (service.activeSessionCount == expected) return YES;
@@ -143,14 +143,14 @@ static BOOL waitForSessions(AGBFTPService *service, NSUInteger expected, double 
     return service.activeSessionCount == expected;
 }
 
-static void waitForIdle(AGBFTPService *service, double seconds) {
+static void waitForIdle(CKFTPService *service, double seconds) {
     double deadline = now() + seconds;
     while (service.isRunning && now() < deadline) usleep(20000);
 }
 
 int main(void) {
     @autoreleasepool {
-        NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:@"agb_ftp_selftest"];
+        NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ck_ftp_selftest"];
         NSFileManager *fm = [NSFileManager defaultManager];
         [fm removeItemAtPath:root error:nil];
         [fm createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:nil];
@@ -159,10 +159,10 @@ int main(void) {
         NSMutableData *big = [NSMutableData dataWithLength:24 * 1024 * 1024];
         [big writeToFile:[root stringByAppendingPathComponent:@"big.bin"] atomically:YES];
 
-        AGBFTPService *service = [AGBFTPService sharedService];
+        CKFTPService *service = [CKFTPService sharedService];
         const int port = 2323;
         NSError *error = nil;
-        BOOL started = [service startWithRootDirectory:root username:@"agb" password:@"agb" port:port error:&error];
+        BOOL started = [service startWithRootDirectory:root username:@"ck" password:@"ck" port:port error:&error];
         CHECK(started, "service starts on 127.0.0.1:%d", port);
         if (!started) { printf("abort: %s\n", error.localizedDescription.UTF8String); return 1; }
 
@@ -242,7 +242,7 @@ int main(void) {
 
         printf("\n[5] service can restart after a stop that dropped sessions\n");
         error = nil;
-        BOOL restarted = [service startWithRootDirectory:root username:@"agb" password:@"agb" port:port error:&error];
+        BOOL restarted = [service startWithRootDirectory:root username:@"ck" password:@"ck" port:port error:&error];
         CHECK(restarted, "restart on the same port succeeds");
         if (restarted) {
             int c = tcpConnect(port);
@@ -270,7 +270,7 @@ int main(void) {
 
         printf("\n[7] restart and 30 sequential connect/quit cycles do not leak descriptors\n");
         error = nil;
-        CHECK([service startWithRootDirectory:root username:@"agb" password:@"agb" port:port error:&error], "restart for the leak check succeeds");
+        CHECK([service startWithRootDirectory:root username:@"ck" password:@"ck" port:port error:&error], "restart for the leak check succeeds");
         int restartedFds = countOpenFDs();
         for (int i = 0; i < 30; i++) {
             int fd = tcpConnect(port);

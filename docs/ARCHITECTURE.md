@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart TB
-    Project[AppGroupBrowserKit.xcodeproj]
-    Project --> Framework[AppGroupBrowserKit.framework]
-    Project --> Tests[AppGroupBrowserKitTests.xctest]
-    Project --> TestApp[AGBTestApp.app]
+    Project[ContainerKit.xcodeproj]
+    Project --> Framework[ContainerKit.framework]
+    Project --> Tests[ContainerKitTests.xctest]
+    Project --> TestApp[CKTestApp.app]
     Tests -->|hosted by| TestApp
     TestApp -->|embeds| Framework
 ```
@@ -16,21 +16,21 @@ flowchart TB
 
 | Module | Language | Responsibility |
 | --- | --- | --- |
-| `AppGroupBrowser` | Objective-C | Main themed file browser view controller and user actions. |
-| `AGBBrowserFileCell` | Objective-C | File/folder row rendering, type icons, selection state. |
-| `AGBSimpleReadingVC` | Swift | Text preview and search UI. |
-| `AGBSimpleImageVC` | Swift | Image preview UI. |
-| `AGBKImageUtil` / `UIImage+AGBK` | ObjC / Swift | Tiny pixel image helpers used for button states and styling. |
-| `AGBKUtilities` | Objective-C | Legacy class loading helper. |
-| `AGBFTPService` | Objective-C + C sockets | Browser-internal singleton binary FTP listener and status surface. |
-| `AGBFTPServiceViewController` | Objective-C | Themed full-screen FTP configuration panel. |
-| `AGBInfo` | Objective-C | Public framework version/build API backed by the generated Info.plist. |
+| `ContainerBrowser` | Objective-C | Main themed file browser view controller and user actions. |
+| `CKBrowserFileCell` | Objective-C | File/folder row rendering, type icons, selection state. |
+| `CKSimpleReadingVC` | Swift | Text preview and search UI. |
+| `CKSimpleImageVC` | Swift | Image preview UI. |
+| `CKImageUtil` / `UIImage+CK` | ObjC / Swift | Tiny pixel image helpers used for button states and styling. |
+| `CKUtilities` | Objective-C | Legacy class loading helper. |
+| `CKFTPService` | Objective-C + C sockets | Browser-internal singleton binary FTP listener and status surface. |
+| `CKFTPServiceViewController` | Objective-C | Themed full-screen FTP configuration panel. |
+| `CKInfo` | Objective-C | Public framework version/build API backed by the generated Info.plist. |
 
 ## Browser Composition
 
 ```mermaid
 flowchart TD
-    Browser[AppGroupBrowser]
+    Browser[ContainerBrowser]
     Browser --> TopBar[Orange Top Bar]
     TopBar --> Close[Close]
     TopBar --> RootName[Root Name Field]
@@ -39,7 +39,7 @@ flowchart TD
     TopBar --> Actions[Invert / Share / Preview / Delete / DelFdr]
     Browser --> Table[UITableView]
     Table --> Header[Current Directory Header]
-    Table --> Cells[AGBBrowserFileCell]
+    Table --> Cells[CKBrowserFileCell]
 ```
 
 ## FTP Runtime
@@ -48,7 +48,7 @@ The FTP service is a process-local singleton. It exposes a stable status API so 
 
 ```mermaid
 flowchart LR
-    UI[FTP Panel] -->|startWithRootDirectory| Service[AGBFTPService Singleton]
+    UI[FTP Panel] -->|startWithRootDirectory| Service[CKFTPService Singleton]
     Service -->|pthread_create| Listener[Unique Listener Thread]
     Listener -->|accept| Control[Control Connection]
     Control -->|PASV/EPSV| Data[Passive Data Socket]

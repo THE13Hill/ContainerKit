@@ -27,13 +27,13 @@
 
 - Framework marketing version is set to `0.9` through generated Info.plist build settings.
 - Browser main UI and the testing app show the current SDK version.
-- Host apps can read version/build values through `AGBInfo`.
+- Host apps can read version/build values through `CKInfo`.
 
 ## Public API List
 
-AppGroupBrowserKit is intentionally a browser SDK with a small caller-facing surface. Host apps should present the browser and let it own internal file cells, preview controllers, FTP service state, and UI helpers.
+ContainerKit is intentionally a browser SDK with a small caller-facing surface. Host apps should present the browser and let it own internal file cells, preview controllers, FTP service state, and UI helpers.
 
-### `AppGroupBrowser`
+### `ContainerBrowser`
 
 Main browser view controller that host apps present or push.
 
@@ -42,13 +42,13 @@ Main browser view controller that host apps present or push.
 - `selecteIndex:`: selects a visible row programmatically.
 - Internal ownership: browsing cells, preview controllers, action buttons, and the FTP panel/service are implementation details behind this view controller.
 
-### `AGBInfo`
+### `CKInfo`
 
 Framework version/build information backed by the generated Info.plist.
 
 - `version`: returns the framework marketing version, currently `0.9`.
 - `build`: returns the framework build number, currently `1`.
-- `versionText`: returns a display string like `AppGroupBrowserKit 0.9`.
+- `versionText`: returns a display string like `ContainerKit 0.9`.
 
 ## UI Style
 
