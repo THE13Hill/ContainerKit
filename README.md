@@ -59,6 +59,25 @@ This kit ships two ways to get at it:
   which clients report as `Connection closed by server`. The demo app ships the key;
   the grant is stored per bundle identifier, so changing the bundle id asks again.
 
+### Running the demo in the Simulator on a Mac
+
+The phone side is only half of it; the Mac has two gates of its own, and both fail the
+same way — `Connection established, waiting for welcome message` then an immediate
+`Connection closed by server` with zero bytes received:
+
+- **Application Firewall.** The first time the demo's executable listens, macOS asks
+  *"Do you want the application CKTestApp.app to accept incoming network connections?"*
+  Until that dialog is answered, incoming connections to the Mac's LAN address are
+  dropped. Simulator binaries are ad-hoc signed, so a rebuild can bring the question back.
+  `socketfilterfw --getglobalstate` may still report the firewall as disabled while this
+  prompt is pending, so trust the dialog rather than the setting.
+- **Local Network privacy (macOS 15+).** macOS gates traffic to and from non-loopback local
+  addresses per application. Grant it under System Settings → Privacy & Security →
+  Local Network.
+
+Both gates exempt `127.0.0.1`, which is why a loopback test passes while the same build is
+unreachable at `192.168.x.x`. Test the address you intend to hand out.
+
 ## Install
 
 1. Add `ContainerKit.xcodeproj` to your workspace, or drag it into your

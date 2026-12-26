@@ -124,12 +124,17 @@ All FTP paths are normalized against a virtual `/` and mapped under the browser 
 - The service is intended for debug/development file movement inside an app sandbox or App Group container.
 - If a client completes the TCP handshake and receives nothing at all — usually logged as
   `Connection established, waiting for welcome message` followed by
-  `Connection closed by server` — the port is held by a listening socket that no longer
-  drains its accept queue. Two situations look exactly like this: an earlier run of the app
-  that iOS parked in the background still owns the port, or the app itself is suspended.
-  `startWithRootDirectory:…` therefore probes the loopback address before binding and fails
-  with `… already accepts connections …` instead of silently sharing a dead port. A healthy
-  connection always logs `[CKFTP] session open` in the host app.
+  `Connection closed by server` — work outwards in this order:
+  1. `[CKFTP] session open …` missing from the host app's log: the connection never reached
+     the service. The port is held by a listener that no longer drains its accept queue (an
+     earlier run of the app that iOS parked in the background), or a host gate dropped the
+     flow. `startWithRootDirectory:…` probes the loopback address before binding and fails
+     with `… already accepts connections …` for the first case.
+  2. `session open` immediately followed by `session closed` in the same millisecond with a
+     non-zero errno: the flow was torn down outside the service. On a Mac running the demo
+     in the Simulator this is the Application Firewall asking whether `CKTestApp.app` may
+     accept incoming connections, or macOS 15 Local Network privacy. Both exempt loopback,
+     so `127.0.0.1` works while the LAN address does not.
 - On real devices, the host app owns any required local-network privacy usage strings in its Info.plist.
 - If a client logs in and disconnects on its own right after the first listing, and every
   later attempt completes the TCP handshake but receives nothing, the service was never
