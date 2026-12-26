@@ -171,19 +171,20 @@
 
 - (void)dealloc {
     [_statusTicker invalidate];
-    [super dealloc];
 }
 
 - (void)_startStatusTicker {
     if (_statusTicker) {
         return;
     }
-    // Manual reference counting here: the block holds self unretained, and the timer is
-    // always invalidated in -viewWillDisappear and -dealloc, so it cannot outlive us.
+    // The controller owns the timer and the timer owns this block, so capture self
+    // weakly; the ticker is invalidated on disappear and in -dealloc.
+    __weak typeof(self) weakSelf = self;
     _statusTicker = [NSTimer scheduledTimerWithTimeInterval:1.0
                                                     repeats:YES
                                                       block:^(NSTimer *timer) {
-        [self _refreshStatus];
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        [strongSelf _refreshStatus];
     }];
 }
 

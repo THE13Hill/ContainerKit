@@ -11,7 +11,7 @@ src="$root/AppGroupBrowserKit/AppGroupBrowserKit"
 out="${TMPDIR:-/tmp}/agb-ftp-concurrency-check"
 mkdir -p "$out"
 
-clang -x objective-c -fblocks -Wno-arc-bridge-casts-disallowed-in-nonarc \
+clang -x objective-c -fobjc-arc -fblocks \
     "$here/main.m" "$src/AGBFTPService.m" -I"$src" \
     -framework Foundation -o "$out/ftp-concurrency-check"
 

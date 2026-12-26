@@ -61,4 +61,12 @@ flowchart LR
 - One listener thread is active at most once.
 - The listener has a generated `serviceIdentifier` and a `listenerThreadIdentifier`.
 - Accepted FTP sessions run on detached short-lived pthreads.
-- Stopping the service closes the listener socket and prevents new sessions. Existing accepted sessions are not coordinated beyond normal socket/file failures.
+- At most five sessions are admitted at a time; the service keeps them in a registry so `statusSnapshot` and `activeSessionCount` can report them.
+- Stopping the service closes the listener socket and shuts down every registered session, including its control, passive, and active data descriptors. An in-flight transfer fails instead of running to completion.
+
+## Memory Model
+
+The framework target compiles with ARC, so ordinary objects need no manual retain/release. Two places still cross the ARC boundary deliberately:
+
+- A listener/session handed to a detached pthread leaves ARC ownership through `__bridge_retained` and the thread entry takes it back with `__bridge_transfer`; the failure path releases it with `CFRelease`.
+- File descriptors are plain `int`s, so each session closes its own descriptors in `-run` (before it deregisters) and again defensively in `-dealloc`.

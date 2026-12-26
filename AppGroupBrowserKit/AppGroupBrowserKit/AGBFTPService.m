@@ -71,9 +71,9 @@ typedef NS_ENUM(NSInteger, AGBFTPAdmissionResult) {
 - (void)requestClose;
 - (void)refuseWithReply:(NSString *)reply;
 
-// This target builds without ARC, and the service is a process-wide singleton, so a
-// plain unretained back pointer is enough and keeps the session free of owner cycles.
-@property (nonatomic, assign) AGBFTPService *service;
+// Weak on purpose: the service is the singleton that owns sessions, so a strong back
+// pointer would close an owner cycle.
+@property (nonatomic, weak) AGBFTPService *service;
 
 @end
 
@@ -227,19 +227,16 @@ static BOOL AGBFTPDirectoryAllowsWriteProbe(NSString *directoryPath) {
 
 static void *AGBFTPListenerThreadEntry(void *context) {
     @autoreleasepool {
-        AGBFTPService *service = (AGBFTPService *)context;
+        AGBFTPService *service = (__bridge_transfer AGBFTPService *)context;
         [service _listenerThreadMain];
-        [service release];
     }
     return NULL;
 }
 
 static void *AGBFTPClientThreadEntry(void *context) {
     @autoreleasepool {
-        AGBFTPClientSession *session = (AGBFTPClientSession *)context;
+        AGBFTPClientSession *session = (__bridge_transfer AGBFTPClientSession *)context;
         [session run];
-        // The listener hands over the +1 it got from -alloc; balance it here.
-        [session release];
     }
     return NULL;
 }
@@ -281,7 +278,7 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
         _state = AGBFTPServiceStateIdle;
         _listenerSocket = -1;
         _port = 0;
-        _sessions = [[NSMutableSet alloc] init];
+        _sessions = [NSMutableSet set];
     }
     return self;
 }
@@ -471,10 +468,10 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     }
 
     pthread_t thread;
-    void *threadContext = [self retain];
+    void *threadContext = (__bridge_retained void *)self;
     int result = pthread_create(&thread, NULL, AGBFTPListenerThreadEntry, threadContext);
     if (result != 0) {
-        [(AGBFTPService *)threadContext release];
+        CFRelease(threadContext);
         AGBFTPCloseSocket(&listener);
         @synchronized (self) {
             _listenerSocket = -1;
@@ -632,18 +629,17 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
                    (unsigned long)AGBFTPMaxConcurrentSessions]
                 : @"421 Service is shutting down.";
             [session refuseWithReply:reply];
-            [session release];
             continue;
         }
 
         pthread_t clientThread;
-        // The +1 from -alloc moves to the new thread, which releases it after -run.
-        int result = pthread_create(&clientThread, NULL, AGBFTPClientThreadEntry, (void *)session);
+        void *clientContext = (__bridge_retained void *)session;
+        int result = pthread_create(&clientThread, NULL, AGBFTPClientThreadEntry, clientContext);
         if (result == 0) {
             pthread_detach(clientThread);
         } else {
             [self _sessionDidFinish:session];
-            [session release];
+            CFRelease(clientContext);
         }
     }
 
@@ -711,7 +707,6 @@ NSString *NSStringFromAGBFTPServiceState(AGBFTPServiceState state) {
     AGBFTPCloseSocket(&_dataSocket);
     AGBFTPCloseSocket(&_passiveSocket);
     AGBFTPCloseSocket(&_controlSocket);
-    [super dealloc];
 }
 
 - (void)run {

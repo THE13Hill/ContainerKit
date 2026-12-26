@@ -203,8 +203,7 @@ int main(void) {
         for (int i = 0; i < 3; i++) { sendLine(extra[i], "QUIT"); close(extra[i]); }
         sendLine(s1, "QUIT"); close(s1);
         sendLine(s2, "QUIT"); close(s2);
-        usleep(400000);
-        CHECK(service.activeSessionCount == 0, "all sessions deregistered after QUIT (got %lu)", (unsigned long)service.activeSessionCount);
+        CHECK(waitForSessions(service, 0, 2.0), "all sessions deregistered after QUIT (got %lu)", (unsigned long)service.activeSessionCount);
 
         printf("\n[3] PASV without a data connection times out around 5s\n");
         int s3 = tcpConnect(port);
@@ -239,7 +238,7 @@ int main(void) {
         close(a); close(b);
         waitForIdle(service, 3.0);
         CHECK(service.isRunning == NO, "service reports stopped");
-        CHECK(service.activeSessionCount == 0, "session registry drained (got %lu)", (unsigned long)service.activeSessionCount);
+        CHECK(waitForSessions(service, 0, 2.0), "session registry drained (got %lu)", (unsigned long)service.activeSessionCount);
 
         printf("\n[5] service can restart after a stop that dropped sessions\n");
         error = nil;
@@ -279,9 +278,8 @@ int main(void) {
             sendLine(fd, "QUIT");
             close(fd);
         }
-        usleep(600000);
         int afterFds = countOpenFDs();
-        CHECK(service.activeSessionCount == 0, "no session retained after 30 cycles (got %lu)", (unsigned long)service.activeSessionCount);
+        CHECK(waitForSessions(service, 0, 2.0), "no session retained after 30 cycles (got %lu)", (unsigned long)service.activeSessionCount);
         CHECK(afterFds <= restartedFds + 2, "fd count stable across cycles (%d -> %d)", restartedFds, afterFds);
         [service stop];
         waitForIdle(service, 3.0);
