@@ -52,7 +52,12 @@ This kit ships two ways to get at it:
 - iOS 13.0+
 - An App Group already configured for the host app (the framework does not create
   or grant one)
-- Local Network permission when the host is subject to the prompt on iOS 14+
+- Local Network permission when the host is subject to the prompt on iOS 14+:
+  declare `NSLocalNetworkUsageDescription` in the host app's Info.plist, and allow
+  the prompt the first time the phone is reached from another device. Denying it
+  leaves the TCP handshake completing and the connection closing without a byte,
+  which clients report as `Connection closed by server`. The demo app ships the key;
+  the grant is stored per bundle identifier, so changing the bundle id asks again.
 
 ## Install
 

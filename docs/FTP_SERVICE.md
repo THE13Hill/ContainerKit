@@ -123,6 +123,12 @@ All FTP paths are normalized against a virtual `/` and mapped under the browser 
 - TLS/FTPS is not implemented.
 - The service is intended for debug/development file movement inside an app sandbox or App Group container.
 - On real devices, the host app owns any required local-network privacy usage strings in its Info.plist.
+- If a client logs in and disconnects on its own right after the first listing, and every
+  later attempt completes the TCP handshake but receives nothing, the service was never
+  reached: iOS local-network privacy dropped the traffic. Check **Settings → Privacy &
+  Security → Local Network**, allow the app, and make sure the host declares
+  `NSLocalNetworkUsageDescription`. Reinstalling or changing the bundle id resets that grant.
+  The log line `220 Welcome, ContainerKit FTP ready (…)` missing on the client side is the cue.
 - Stopping the service closes the listener and shuts down every attached session; a client that logged in before the stop cannot keep reading or writing the container. Sessions parked in a passive-data wait are torn down as soon as that wait ends (at most 5 s later).
 
 ## Verifying the limits
