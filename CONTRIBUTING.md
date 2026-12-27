@@ -15,6 +15,9 @@ Thanks for helping improve ContainerKit.
     test
   ```
 
+- Artwork is original: the app icon and the small indicator tiles were made for this project.
+  Do not add third-party icons, stock illustrations, or font-derived glyphs without a licence
+  that permits redistribution.
 - Keep bundle identifiers, signing profiles, provisioning assets, credentials,
   and host-app data out of commits. The identifiers checked in here
   (`com.example.*`, `group.com.example.*`) are placeholders and must stay that

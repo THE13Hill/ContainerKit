@@ -244,3 +244,8 @@ behaviour expected in issues and reviews.
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
+
+The icon is an original design by the maintainer: a vessel with a siphon straddling its
+rim, which is what the kit does to a container — draws its contents out to somewhere you
+can look at them. It was drawn for this project, is released under the same MIT terms as
+the code, and no third-party artwork is bundled.
