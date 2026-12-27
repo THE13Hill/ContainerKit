@@ -92,9 +92,14 @@ unreachable at `192.168.x.x`. Test the address you intend to hand out.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<you>/ContainerKit.git", from: "0.9.0")
+    .package(url: "https://github.com/THE13Hill/ContainerKit.git",
+             branch: "main")
 ]
 ```
+
+The package is served from a self-hosted Gitea over SSH, so the host needs a key that the
+server accepts. Swap `branch: "main"` for `from: "0.9.0"` once a release tag exists; a branch
+dependency always resolves to the newest commit and is not reproducible.
 
 Then add the `ContainerKit` product to your target. The package publishes one product made of
 two targets — `ContainerKit` (Objective-C) and `ContainerKitUI` (Swift) — because SwiftPM does
