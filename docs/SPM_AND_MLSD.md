@@ -3,7 +3,7 @@
 This is the record of one work session: adding `MLSD` + `OPTS UTF8` to the FTP service and
 turning the framework into a SwiftPM package, in the order it actually happened, including the
 wrong turns. Every command below was run on macOS 15.3.1 with Xcode 16.2 (Swift 6.0.3) against
-`/Users/raintan/LocalDocuments/ContainerKit`.
+the repository root (called `$repo` below).
 
 ## Part 1 — `MLSD` and `OPTS UTF8`
 

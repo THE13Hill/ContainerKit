@@ -9,6 +9,7 @@ ContainerKit is an embeddable iOS framework for browsing writable app storage fr
 - [Features](FEATURES.md) - current user-facing capabilities and important behaviors.
 - [FTP Service](FTP_SERVICE.md) - standalone FTP feature design, lifecycle, protocol support, and security notes.
 - [Layout Notes](LAYOUT_NOTES.md) - why some views use struts and springs, and the present-vs-push symptom it explains.
+- [SwiftPM and MLSD](SPM_AND_MLSD.md) - the session record: adding `MLSD` / `OPTS UTF8`, then moving the sources into a SwiftPM package, with the wrong turns kept.
 
 ## Runtime Map
 
