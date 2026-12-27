@@ -170,6 +170,26 @@ browser.appGroupIdentifier = @"group.com.your.app";
 The FTP service is owned by the browser: host apps never call its API directly.
 Leaving the browser stops the service.
 
+### Finder and Explorer mount FTP read-only
+
+macOS Finder (`⌘K` → `ftp://…`) and Windows Explorer (Add a network location, or Map network
+drive) both mount FTP as a **read-only** view. They list the tree and copy files down
+correctly, and that is the whole of it: upload, rename, delete, and new folder are unavailable
+— the menu item is greyed out, or the copy fails at the client before any command reaches the
+service. Nothing in the app can lift this, because the restriction is in the client, not the
+server: `STOR`, `APPE`, `DELE`, `RMD`, `MKD`, and `RNFR`/`RNTO` are implemented and enabled by
+default.
+
+| Client | Browse | Download | Upload, rename, delete |
+|---|---|---|---|
+| Finder `⌘K` (`ftp://`) | yes | yes | **no** — read-only mount |
+| Windows Explorer network location | yes | yes | **no** — read-only view |
+| FileZilla, Cyberduck, Transmit, Forklift | yes | yes | yes |
+| `ftp` command line | yes | yes | yes |
+
+When a write has to land in the container, use one of the clients in the lower rows, or drag
+the file in through the browser's own UI on the device.
+
 ## Security warning
 
 The FTP service is a **debugging tool**, not a product feature:

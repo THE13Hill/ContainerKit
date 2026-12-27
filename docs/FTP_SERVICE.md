@@ -45,6 +45,28 @@ sequenceDiagram
 
 Port `2121` is used instead of port `21` because low-numbered ports are normally privileged.
 
+## Desktop clients and write access
+
+The service implements the write side of FTP — `STOR`, `APPE`, `DELE`, `RMD`, `MKD`,
+`RNFR`/`RNTO` — and the container it serves is writable by the host app. What a client can do
+is limited by the client, and the two operating-system built-ins stop at reading:
+
+| Client | Browse | Download | Upload, rename, delete |
+| --- | --- | --- | --- |
+| macOS Finder, `⌘K` → `ftp://…` | yes | yes | no — FTP is mounted read-only by the OS |
+| Windows Explorer, network location / mapped drive | yes | yes | no — FTP folders are read-only views |
+| FileZilla, Cyberduck, Transmit, Forklift | yes | yes | yes |
+| `ftp` command line | yes | yes | yes |
+
+A user who reports "I can see and download but cannot write" from Finder or Explorer is
+describing the client, not a missing server feature: no command is ever sent. Point them at a
+real FTP client. Two related checks before blaming the server:
+
+- The login succeeded, so credentials and the control channel are fine; a refused write shows
+  up as `550` only when a client capable of writing is used.
+- `MLSD` support matters for modern clients that prefer machine-readable listings; `LIST` and
+  `NLST` are retained for the ones that do not.
+
 ## Internal Status Model
 
 `CKFTPService` is a browser-internal singleton. It is not exported as caller-facing SDK API; host apps should use `ContainerBrowser` and let the browser own FTP lifecycle, status, and user prompts.
