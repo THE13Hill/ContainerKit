@@ -2,6 +2,12 @@
 //  CKFTPService.h
 //  ContainerKit
 //
+//  Purpose: public surface of the embedded FTP server - state, limits, credentials,
+//  and the singleton the browser panel drives.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <Foundation/Foundation.h>
 

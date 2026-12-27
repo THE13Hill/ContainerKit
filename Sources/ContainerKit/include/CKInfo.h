@@ -2,6 +2,11 @@
 //  CKInfo.h
 //  ContainerKit
 //
+//  Purpose: framework version accessors for host apps.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <Foundation/Foundation.h>
 

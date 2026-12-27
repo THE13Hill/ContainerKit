@@ -2,9 +2,12 @@
 //  main.m
 //  ftp-concurrency-check
 //
-//  Exercises the built-in FTP service on the host: concurrent sessions, the
-//  session cap, the passive-data deadline, and what stopping the service does to
-//  already-connected clients. Run it through run.sh next to this file.
+//  Purpose: host-side exercise of the FTP service - concurrent sessions, the session
+//  cap, the passive-data deadline, and what stopping the service does to clients that
+//  are already connected. Run it through run.sh next to this file.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 #import <Foundation/Foundation.h>

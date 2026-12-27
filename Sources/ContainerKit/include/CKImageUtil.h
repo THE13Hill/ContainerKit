@@ -2,6 +2,12 @@
 //  CKImageUtil.h
 //  ContainerKit
 //
+//  Purpose: button backing images that keep their rounded corners without triggering
+//  an offscreen render pass.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <UIKit/UIKit.h>
 

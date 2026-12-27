@@ -2,6 +2,12 @@
 //  ContainerKitTests.swift
 //  ContainerKitTests
 //
+//  Purpose: behavioural tests for the public API - version strings, root resolution,
+//  row classification, and the image helpers.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 import XCTest
 @testable import ContainerKit

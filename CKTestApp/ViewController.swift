@@ -2,7 +2,11 @@
 //  ViewController.swift
 //  CKTestApp
 //
-//  Created by Rain on 2026/3/12.
+//  Purpose: demo screen - two entries that open the browser on the app sandbox and on
+//  the App Group container, and the FTP panel reachable from the browser toolbar.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 import UIKit

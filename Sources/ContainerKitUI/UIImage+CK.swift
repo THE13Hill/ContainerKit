@@ -2,6 +2,12 @@
 //  UIImage+CK.swift
 //  ContainerKit
 //
+//  Purpose: Swift mirror of CKImageUtil - pixel fills and rounded stretchable backs,
+//  kept in step so both languages produce the same button artwork.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 import UIKit
 

@@ -2,6 +2,13 @@
 //  CKUtilities.h
 //  ContainerKit
 //
+//  Purpose: resource bundle access and name-based class lookup for the Objective-C
+//  sources, both of which have to behave the same in a framework build and under
+//  SwiftPM.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>

@@ -1,6 +1,12 @@
 //
-//  SimpleReadingVC.swift
+//  CKSimpleReadingVC.swift
 //  ContainerKit
+//
+//  Purpose: text viewer - read-only, with keyword highlighting and a filter that keeps
+//  only the lines containing that keyword.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 import UIKit

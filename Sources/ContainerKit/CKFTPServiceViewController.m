@@ -2,6 +2,12 @@
 //  CKFTPServiceViewController.m
 //  ContainerKit
 //
+//  Purpose: the FTP panel - prints the reachable address and credentials, starts and
+//  stops the singleton, and confirms before taking the port from another root.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import "CKFTPServiceViewController.h"
 #import "CKFTPService.h"

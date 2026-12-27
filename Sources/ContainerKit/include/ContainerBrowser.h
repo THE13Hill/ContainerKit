@@ -2,6 +2,12 @@
 //  ContainerBrowser.h
 //  ContainerKit
 //
+//  Purpose: the public entry point - a view controller that lists an app sandbox or
+//  an App Group container.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <UIKit/UIKit.h>
 

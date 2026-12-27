@@ -2,6 +2,13 @@
 //  CKUtilities.m
 //  ContainerKit
 //
+//  Purpose: plumbing shared by the Objective-C sources - resource bundle resolution
+//  across the two SwiftPM targets, name-based class lookup, and the call that keeps
+//  the Swift half linked.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import "CKUtilities.h"
 #import "CKInfo.h"

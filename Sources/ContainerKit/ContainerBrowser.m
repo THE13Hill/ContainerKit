@@ -2,6 +2,12 @@
 //  ContainerBrowser.m
 //  ContainerKit
 //
+//  Purpose: the browser - directory listing, navigation, inline search, and opening
+//  the text, image, and FTP screens.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import "ContainerBrowser.h"
 #import "CKUtilities.h"

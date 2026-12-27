@@ -1,6 +1,12 @@
 //
-//  BrowserFileCell.h
+//  CKBrowserFileCell.h
 //  ContainerKit
+//
+//  Purpose: row view for the browser, including the extension rules that decide
+//  whether a file opens in the text or the image viewer.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 #import <UIKit/UIKit.h>

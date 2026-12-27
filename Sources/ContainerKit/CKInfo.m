@@ -2,6 +2,11 @@
 //  CKInfo.m
 //  ContainerKit
 //
+//  Purpose: version and build strings read from the framework's own Info.plist.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import "CKInfo.h"
 #import "CKUtilities.h"

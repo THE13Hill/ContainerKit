@@ -2,7 +2,10 @@
 //  SceneDelegate.swift
 //  CKTestApp
 //
-//  Created by Rain on 2026/3/12.
+//  Purpose: demo scene setup; hosts the single ViewController.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 import UIKit

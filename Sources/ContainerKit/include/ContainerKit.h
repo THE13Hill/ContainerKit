@@ -2,6 +2,12 @@
 //  ContainerKit.h
 //  ContainerKit
 //
+//  Purpose: umbrella header. Import this header, or the module, to reach the public
+//  API; the rest of include/ is supporting surface.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <Foundation/Foundation.h>
 

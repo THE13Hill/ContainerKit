@@ -1,6 +1,12 @@
 //
-//  BrowserFileCell.m
+//  CKBrowserFileCell.m
 //  ContainerKit
+//
+//  Purpose: one row of the browser - type icon, name, size, date, and the selection
+//  styling that has to survive the reuse queue.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 #import "CKBrowserFileCell.h"

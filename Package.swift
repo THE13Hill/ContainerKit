@@ -3,10 +3,11 @@
 //  Package.swift
 //  ContainerKit
 //
-//  SwiftPM only lets a target hold one language, so the Objective-C half of the framework
-//  lives in `ContainerKit` and the three Swift files live in `ContainerKitUI`. Both are
-//  published through the single `ContainerKit` product, and the framework target guards the
-//  Swift classes against dead stripping with `CKContainerKitUILink`.
+//  Purpose: SwiftPM manifest - one product over an Objective-C target and a Swift
+//  target, plus the resource bundle the asset catalog ships in.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 import PackageDescription

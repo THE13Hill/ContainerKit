@@ -2,6 +2,13 @@
 //  CKFTPService.m
 //  ContainerKit
 //
+//  Purpose: the embedded binary FTP server - a BSD socket listener, one detached
+//  thread per control connection, a private passive data socket per session, and the
+//  reply vocabulary every handler answers with.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import "CKFTPService.h"
 

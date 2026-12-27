@@ -2,6 +2,12 @@
 //  CKImageUtil.m
 //  ContainerKit
 //
+//  Purpose: tiny imaging helpers - flat 1x1 fills, and rounded stretchable backs for
+//  buttons whose corner radius has to survive a coloured fill.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import "CKImageUtil.h"
 

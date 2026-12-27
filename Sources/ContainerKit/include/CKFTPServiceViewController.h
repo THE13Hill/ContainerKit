@@ -2,6 +2,11 @@
 //  CKFTPServiceViewController.h
 //  ContainerKit
 //
+//  Purpose: themed FTP configuration panel presented from the browser toolbar.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <UIKit/UIKit.h>
 

@@ -2,7 +2,12 @@
 //  CKContainerKitUI.swift
 //  ContainerKit
 //
-//  Link anchor for the Swift half of the package.
+//  Purpose: link anchor. SwiftPM builds the Swift files as their own target while the
+//  Objective-C side reaches them only through NSClassFromString, so this symbol is
+//  what keeps the classes inside a dead-stripped binary.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 import UIKit

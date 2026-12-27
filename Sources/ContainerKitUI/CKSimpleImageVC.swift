@@ -1,6 +1,12 @@
 //
-//  SimpleImageVC.swift
+//  CKSimpleImageVC.swift
 //  ContainerKit
+//
+//  Purpose: image viewer - full screen, paged horizontally with a page control, and
+//  re-laid out whenever the bounds change.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
 //
 
 import UIKit
