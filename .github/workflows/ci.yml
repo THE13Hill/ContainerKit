@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, headers, self-test
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Headers (SPDX and purpose lines)
+        run: ./scripts/check-license-headers.sh -v
+
+      - name: Build every scheme
+        env:
+          DD: ${{ runner.temp }}/dd
+        run: |
+          set -o pipefail
+          for scheme in ContainerKit CKTestApp ContainerKitTests; do
+            echo "== $scheme"
+            xcodebuild \
+              -project ContainerKit.xcodeproj \
+              -scheme "$scheme" \
+              -sdk iphonesimulator \
+              -configuration Debug \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$DD" \
+              CODE_SIGNING_ALLOWED=NO \
+              build | tail -n 40
+          done
+
+      - name: Build the SwiftPM package on its own
+        # The package cannot be built in place: ContainerKit.xcodeproj shadows the
+        # package scheme of the same name, so the manifest and sources are copied to
+        # a clean directory first.
+        run: |
+          set -o pipefail
+          pkg="${{ runner.temp }}/pkg"
+          mkdir -p "$pkg"
+          cp Package.swift "$pkg/"
+          cp -R Sources "$pkg/"
+          cd "$pkg"
+          xcodebuild \
+            -scheme ContainerKit \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$pkg/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 40
+
+      - name: FTP protocol self-test
+        # Compiles the service as a macOS command line tool and drives it over a real
+        # socket: 60 assertions covering the handshake, the reply codes, PASV/EPSV,
+        # LIST/MLSD/NLST, SIZE/MDTM, REST and the concurrency limits.
+        run: ./scripts/ftp-concurrency-check/run.sh

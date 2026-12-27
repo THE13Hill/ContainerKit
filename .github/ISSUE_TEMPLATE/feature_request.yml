@@ -1,0 +1,48 @@
+name: Feature request
+description: A capability the browser or the FTP service does not have yet.
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The scope of this kit is deliberately narrow: browse a container, preview text and
+        images, and reach the same tree over FTP. Requests that keep it a debugging tool
+        are the easiest to accept.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you unable to do today, and what do you do instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like it to do
+      description: Behaviour, not implementation - a button, a protocol command, a view.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - ContainerBrowser UI
+        - Text viewer
+        - Image viewer
+        - FTP protocol coverage
+        - FTP security (read-only mode, generated credentials)
+        - SwiftPM / packaging
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Existing tools, Xcode features, or workarounds, and why they fall short.

@@ -1,0 +1,80 @@
+name: Bug report
+description: Something behaves differently from what the documentation says.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you file: nine out of ten "connection closed by server" reports are one of
+        the two host-side gates described in the README, not a bug in the service. The
+        checklist below is short for that reason.
+
+  - type: input
+    id: version
+    attributes:
+      label: ContainerKit version or commit
+      description: A tag, or the first seven characters of the commit you built.
+      placeholder: 0.9.0 / a6999aa
+    validations:
+      required: true
+
+  - type: input
+    id: xcode
+    attributes:
+      label: Xcode and iOS version
+      placeholder: Xcode 16.2, iOS 18.2 Simulator
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where does it happen?
+      options:
+        - ContainerBrowser (the built-in file list)
+        - Text viewer / image viewer
+        - FTP service - client cannot connect
+        - FTP service - connection accepted then a command fails
+        - SwiftPM package integration
+        - Build or test failure
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From a clean launch, numbered, with the exact client and address used.
+      placeholder: |
+        1. Launch CKTestApp, tap App Document Root, tap FTP, Start
+        2. From macOS: Finder, Command-K, ftp://192.168.1.20:2121
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: network-gates
+    attributes:
+      label: If the symptom is "connection established, waiting for welcome message" followed by "connection closed by server"
+      options:
+        - label: I allowed the macOS application firewall dialog that names the app executable (not Simulator).
+        - label: The host app declares NSLocalNetworkUsageDescription and I accepted the Local Network prompt.
+        - label: I retried against the device's LAN address, not 127.0.0.1 - loopback bypasses both gates and hides them.
+        - label: The device and the client are on the same subnet and no VPN is in between.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: |
+        Server side: filter the device console on the process name.
+        Client side: paste the FileZilla / Finder transcript.
+      render: text
