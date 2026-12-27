@@ -2,12 +2,17 @@
 //  ContainerKitInternalTests.m
 //  ContainerKitTests
 //
+//  Purpose: tests that need headers the public umbrella does not export.
+//
+//  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+//  SPDX-License-Identifier: MIT
+//
 
 #import <XCTest/XCTest.h>
 #import <UIKit/UIKit.h>
-#import "../ContainerKit/ContainerKit/CKBrowserFileCell.h"
-#import "../ContainerKit/ContainerKit/CKImageUtil.h"
-#import "../ContainerKit/ContainerKit/CKUtilities.h"
+#import "CKBrowserFileCell.h"
+#import "CKImageUtil.h"
+#import "CKUtilities.h"
 
 @interface CKBrowserFileCellInternalTests : XCTestCase
 @end
