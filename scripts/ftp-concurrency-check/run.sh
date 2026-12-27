@@ -1,8 +1,15 @@
 #!/bin/bash
-# Build and run the host-side checks for the built-in FTP service.
-# The service only depends on Foundation, so it compiles as a macOS command line
-# tool even though the shipping target is iOS; this is the only way to exercise
-# the socket paths without a booted simulator.
+#
+#  run.sh
+#  ContainerKit
+#
+#  Purpose: build the FTP service as a macOS command line tool and run the protocol
+#  self-test against it. The service depends on Foundation alone, so the socket paths
+#  can be exercised without a booted simulator, which XCTest cannot do here.
+#
+#  Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.
+#  SPDX-License-Identifier: MIT
+#
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"

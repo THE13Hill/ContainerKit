@@ -24,6 +24,18 @@ Thanks for helping improve ContainerKit.
 - `scripts/` is visible in the Xcode navigator for reading convenience but belongs to no
   target: nothing under it is compiled or packaged. Run `scripts/ftp-concurrency-check/run.sh`
   directly when you touch the socket code.
+- Give every new source file the two-line header the rest of the tree carries, and let the
+  check script verify it rather than reading diffs by eye:
+
+  ```sh
+  scripts/check-license-headers.sh        # silent on success
+  scripts/check-license-headers.sh -v     # prints how many files were checked
+  ```
+
+  The header is `Purpose:` (one to three lines on what the file is responsible for),
+  `Copyright (c) 2024 Rain Tan - see LICENSE for the MIT terms.`, and
+  `SPDX-License-Identifier: MIT`. `Package.swift` keeps `// swift-tools-version:5.9` as its
+  first line; the header follows it.
 
 ## Commit messages
 
