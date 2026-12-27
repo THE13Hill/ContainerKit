@@ -21,6 +21,9 @@ Thanks for helping improve ContainerKit.
   way.
 - Update the relevant documentation under [`docs/`](docs/) when behaviour or
   integration steps change.
+- `scripts/` is visible in the Xcode navigator for reading convenience but belongs to no
+  target: nothing under it is compiled or packaged. Run `scripts/ftp-concurrency-check/run.sh`
+  directly when you touch the socket code.
 
 ## Commit messages
 

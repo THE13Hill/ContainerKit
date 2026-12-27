@@ -98,6 +98,8 @@
 		CK002000000000000017 /* CKInfo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CKInfo.h; sourceTree = "<group>"; };
 		CK002000000000000018 /* CKInfo.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CKInfo.m; sourceTree = "<group>"; };
 		CK002000000000000019 /* CKContainerKitUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CKContainerKitUI.swift; sourceTree = "<group>"; };
+		CK00200000000000001A /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		CK00200000000000001B /* run.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = run.sh; sourceTree = "<group>"; };
 		CK003000000000000001 /* ContainerKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ContainerKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		TST002000000000000001 /* ContainerKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContainerKitTests.swift; sourceTree = "<group>"; };
 		TST002000000000000002 /* ContainerKitInternalTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContainerKitInternalTests.m; sourceTree = "<group>"; };
@@ -154,6 +156,7 @@
 				CK005000000000000002 /* Sources */,
 				TST005000000000000001 /* ContainerKitTests */,
 				B7DE2E6A2F62A61700E8A532 /* CKTestApp */,
+				CK005000000000000009 /* scripts */,
 				CK005000000000000003 /* Products */,
 				CK005000000000000004 /* Frameworks */,
 			);
@@ -167,6 +170,23 @@
 				CK005000000000000006 /* Resources */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		CK005000000000000009 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				CK00500000000000000A /* ftp-concurrency-check */,
+			);
+			path = scripts;
+			sourceTree = "<group>";
+		};
+		CK00500000000000000A /* ftp-concurrency-check */ = {
+			isa = PBXGroup;
+			children = (
+				CK00200000000000001A /* main.m */,
+				CK00200000000000001B /* run.sh */,
+			);
+			path = ftp-concurrency-check;
 			sourceTree = "<group>";
 		};
 		CK005000000000000003 /* Products */ = {
