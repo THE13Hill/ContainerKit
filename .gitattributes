@@ -1,0 +1,27 @@
+# Normalise line endings on checkout so the tree reads the same everywhere.
+* text=auto eol=lf
+
+# Xcode writes tabs and long lines into these; never let git touch them.
+*.pbxproj text eol=lf
+*.xcscheme text eol=lf
+*.xcconfig text eol=lf
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.xcuserstate binary
+*.xcscmblueprint binary
+
+# Documentation and sample data do not belong in the language statistics.
+docs/** linguist-documentation
+DIAGRAMS.md linguist-documentation
+CODE_OF_CONDUCT.md linguist-documentation
+CONTRIBUTING.md linguist-documentation
+SECURITY.md linguist-documentation
+scripts/** linguist-vendored=false
+
+# Generated artefacts never enter the repository.
+build/** linguist-generated=true

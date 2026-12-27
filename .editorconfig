@@ -1,0 +1,35 @@
+# Editor defaults for ContainerKit.
+#
+# The tree was written in Xcode, so the code style is Xcode's: four spaces, no tabs
+# outside the project file, one trailing newline. Keeping this file here means an
+# editor that reads .editorconfig applies the same rules as the existing sources
+# instead of reformatting them on the first save.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{m,mm,h,c,swift}]
+indent_style = space
+indent_size = 4
+
+[*.{sh,yml,yaml,json}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Two trailing spaces are a hard line break in Markdown; leave them alone.
+trim_trailing_whitespace = false
+
+[*.pbxproj]
+# Xcode owns this file's layout; matching it keeps diffs to real changes.
+indent_style = tab
+indent_size = 4
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab
