@@ -54,11 +54,15 @@ Main browser view controller that host apps present or push.
 
 ### `CKInfo`
 
-Framework version/build information backed by the generated Info.plist.
+Framework version/build information read from the framework's own `Info.plist`.
 
-- `version`: returns the framework marketing version, currently `0.9`.
+- `version`: returns the framework marketing version, currently `0.9.0`.
 - `build`: returns the framework build number, currently `1`.
-- `versionText`: returns a display string like `ContainerKit 0.9`.
+- `versionText`: returns a display string like `ContainerKit 0.9.0`.
+
+The value comes from `MARKETING_VERSION` of the `ContainerKit` target, so that setting is the
+only place the version is written down. A static SwiftPM link has no framework bundle; see the
+Versions section of the README for what `CKInfo` reports there.
 
 ## UI Style
 

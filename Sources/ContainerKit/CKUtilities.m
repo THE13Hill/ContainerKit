@@ -24,17 +24,36 @@ NSBundle *CKContainerKitBundle(void) {
     dispatch_once(&onceToken, ^{
         CKContainerKitUILink();
 
+        // The catalog lives either inside a real .framework (Xcode framework build, actool
+        // compiles it in) or, when the kit is a static SwiftPM library, in the resource bundle
+        // SwiftPM copies beside the host executable. Resolve to one of those two, never to the
+        // host application bundle: the app is somebody else's bundle and, among other things,
+        // carries somebody else's version number.
         NSBundle *ownerBundle = [NSBundle bundleForClass:[CKInfo class]];
+
+        if ([ownerBundle.bundlePath.pathExtension isEqualToString:@"framework"]) {
+            NSURL *nested = [ownerBundle URLForResource:@"ContainerKit_ContainerKit"
+                                          withExtension:@"bundle"];
+            bundle = nested ? [NSBundle bundleWithURL:nested] : ownerBundle;
+            return;
+        }
+
+        // Static link: the kit's classes are compiled into the host app, so the only object of
+        // ours at runtime is the SwiftPM resource bundle.
         for (NSBundle *candidate in @[ownerBundle, [NSBundle mainBundle]]) {
-            NSURL *nested = [candidate URLForResource:@"ContainerKit_ContainerKit" withExtension:@"bundle"];
+            NSURL *nested = [candidate URLForResource:@"ContainerKit_ContainerKit"
+                                        withExtension:@"bundle"];
             if (nested) {
                 bundle = [NSBundle bundleWithURL:nested];
                 break;
             }
         }
+
         if (!bundle) {
-            // Framework build: actool compiled the catalog into the .framework itself.
-            bundle = ownerBundle;
+            // Neither layout found: the host does not carry our resources at all. Leave the
+            // result nil so callers see "nothing to load" instead of the app's own bundle.
+            NSLog(@"ContainerKit: no ContainerKit_ContainerKit.bundle found; "
+                  @"resources and version report unavailable.");
         }
     });
     return bundle;

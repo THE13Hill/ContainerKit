@@ -120,6 +120,17 @@ code that loads images through the framework keeps working in both layouts.
 Both routes compile the same sources under `Sources/`; the Xcode project is kept because it
 carries the demo app and the XCTest targets.
 
+## Versions
+
+The framework's version has exactly one home: `MARKETING_VERSION` of the `ContainerKit`
+target, which lands in `ContainerKit.framework/Info.plist` and is what `CKInfo` reads at
+runtime. `CKTestApp` is a separate product and carries its own `1.0.0`.
+
+Under SwiftPM the kit is linked statically and no framework bundle is produced, and SwiftPM's
+own resource bundle ships no `Info.plist`, so there is nothing to read: `CKInfo.version` returns
+an empty string there (`versionText` returns just `ContainerKit`) rather than a second copy of
+the number that could drift.
+
 ## Usage
 
 Swift:
@@ -151,7 +162,7 @@ browser.appGroupIdentifier = @"group.com.your.app";
 | `isAppSpace` | `YES` shows the app's Documents directory; `NO` uses the App Group container |
 | `appGroupIdentifier` | Required when `isAppSpace == NO` |
 | `selecteIndex:` | Selects a visible row programmatically |
-| `CKInfo` | `version` / `build` / `versionText` from the framework bundle |
+| `CKInfo` | `version` / `build` / `versionText` from the framework's Info.plist |
 
 ## Mounting it from the desktop
 
