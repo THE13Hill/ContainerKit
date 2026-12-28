@@ -126,10 +126,11 @@ The framework's version has exactly one home: `MARKETING_VERSION` of the `Contai
 target, which lands in `ContainerKit.framework/Info.plist` and is what `CKInfo` reads at
 runtime. `CKTestApp` is a separate product and carries its own `1.0.0`.
 
-Under SwiftPM the kit is linked statically and no framework bundle is produced, and SwiftPM's
-own resource bundle ships no `Info.plist`, so there is nothing to read: `CKInfo.version` returns
-an empty string there (`versionText` returns just `ContainerKit`) rather than a second copy of
-the number that could drift.
+Under SwiftPM the kit is linked statically: no framework bundle exists, and the resource bundle
+SwiftPM generates carries no version keys, so there is nothing to read at runtime. That one
+layout is covered by `CKStaticLinkVersion` in `CKInfo.m` — a constant that is reported **only**
+when there is no framework bundle, and that has to be kept in step with `MARKETING_VERSION`.
+A framework build never reaches it.
 
 ## Usage
 

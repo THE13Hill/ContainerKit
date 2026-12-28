@@ -60,9 +60,10 @@ Framework version/build information read from the framework's own `Info.plist`.
 - `build`: returns the framework build number, currently `1`.
 - `versionText`: returns a display string like `ContainerKit 0.9.0`.
 
-The value comes from `MARKETING_VERSION` of the `ContainerKit` target, so that setting is the
-only place the version is written down. A static SwiftPM link has no framework bundle; see the
-Versions section of the README for what `CKInfo` reports there.
+The value comes from `MARKETING_VERSION` of the `ContainerKit` target, which lands in the
+framework's `Info.plist`. A static SwiftPM link has no framework bundle to read, so that layout
+alone is covered by `CKStaticLinkVersion` in `CKInfo.m`; a framework build never uses it. See the
+Versions section of the README.
 
 ## UI Style
 
