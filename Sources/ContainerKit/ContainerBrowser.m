@@ -277,6 +277,17 @@
     }
 }
 
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear: animated];
+
+    // Either back from the FTP panel or back from a preview: the sandbox may have changed on disk
+    // while the browser was away (serving uploads is the point of that panel), so re-read the
+    // folder on screen instead of trusting the listing cached before we left.
+    if (_currentPath.length > 0) {
+        [self _reloadCurrentFolder];
+    }
+}
+
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear: animated];
     [self _refreshFTPEntryButtonStyle];

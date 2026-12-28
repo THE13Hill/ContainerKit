@@ -126,3 +126,29 @@ final class CKSimpleImageVCTests: XCTestCase {
         return nil
     }
 }
+
+final class ContainerBrowserTests: XCTestCase {
+    /// Uploading over FTP happens while the browser is off screen, so coming back has to re-read
+    /// the folder instead of showing the listing it cached before leaving.
+    func testViewWillAppear_reloadsTheFolderOnScreen() throws {
+        let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory,
+                                                              in: .userDomainMask).first)
+        let probe = documents.appendingPathComponent("refresh-probe.txt")
+        try? FileManager.default.removeItem(at: probe)
+
+        let browser = ContainerBrowser()
+        browser.isAppSpace = true
+        _ = browser.view
+
+        let table = UITableView()
+        let before = browser.tableView(table, numberOfRowsInSection: 0)
+
+        try Data("x".utf8).write(to: probe)
+        defer { try? FileManager.default.removeItem(at: probe) }
+
+        browser.viewWillAppear(false)
+
+        let after = browser.tableView(table, numberOfRowsInSection: 0)
+        XCTAssertEqual(after, before + 1, "returning to the browser must list the uploaded file")
+    }
+}
