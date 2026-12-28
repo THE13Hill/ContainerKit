@@ -88,18 +88,22 @@ The service is intentionally a singleton. Only one browser root can be served at
 
 ## Protocol Support
 
-The service supports a practical binary FTP subset:
+The service supports a practical FTP subset. Transfers are always byte-for-byte:
 
 | Area | Commands |
 | --- | --- |
 | Login | `USER`, `PASS`, `QUIT`, `NOOP` |
 | Capability | `SYST`, `FEAT`, `OPTS` |
-| Mode | `TYPE I`, `TYPE L 8`, `MODE S`, `STRU F` |
+| Mode | `TYPE I`, `TYPE A`, `TYPE A N`, `TYPE L 8`, `MODE S`, `STRU F` |
 | Navigation | `PWD`, `XPWD`, `CWD`, `CDUP` |
 | Passive data | `PASV`, `EPSV` |
 | Listing | `LIST`, `NLST`, `MLSD` |
 | File transfer | `RETR`, `STOR`, `APPE` |
 | File operations | `DELE`, `MKD`, `RMD`, `RNFR`, `RNTO`, `SIZE`, `MDTM` |
+
+`TYPE A` is accepted because clients such as FileZilla switch to ASCII before a text
+upload and abort when the reply is not 2xx. It does not translate line endings - ASCII and
+image transfers both move the original bytes, so an upload never rewrites the file.
 
 `PASV` and `EPSV` share the same IPv4 passive listener setup. The difference is the control response: `PASV` returns a `227` reply with host and port, while `EPSV` returns a `229` reply with only the port.
 

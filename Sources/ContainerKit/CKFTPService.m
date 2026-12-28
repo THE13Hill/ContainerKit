@@ -106,6 +106,8 @@ static NSString * const CMD_MLSD = @"MLSD";
 // Arguments for TYPE / MODE / STRU / OPTS.
 static NSString * const PARAM_IMAGE_TYPE = @"I";
 static NSString * const PARAM_LOCAL_BYTE_8 = @"L 8";
+static NSString * const PARAM_ASCII_TYPE = @"A";
+static NSString * const PARAM_ASCII_NON_PRINT = @"A N";
 static NSString * const PARAM_STREAM_MODE = @"S";
 static NSString * const PARAM_FILE_STRUCTURE = @"F";
 static NSString * const PARAM_UTF8 = @"UTF8";
@@ -1088,9 +1090,16 @@ NSString *NSStringFromCKFTPServiceState(CKFTPServiceState state) {
     if ([type isEqualToString:PARAM_IMAGE_TYPE] || [type isEqualToString:PARAM_LOCAL_BYTE_8]) {
         _binaryMode = YES;
         [self _sendReply:CODE_COMMAND_OK message:@"Binary mode accepted."];
+    } else if ([type isEqualToString:PARAM_ASCII_TYPE] || [type isEqualToString:PARAM_ASCII_NON_PRINT]) {
+        // ASCII has to be accepted: clients switch to it before a text upload and abort when the
+        // reply is not 2xx - FileZilla sends `TYPE A` for a .txt file and gives up on a 504.
+        // Nothing is translated, though: the bytes the client sends are the bytes that land in
+        // the sandbox, which is the only sane behaviour for a file browser.
+        _binaryMode = NO;
+        [self _sendReply:CODE_COMMAND_OK message:@"ASCII mode accepted; bytes are transferred unchanged."];
     } else {
         _binaryMode = YES;
-        [self _sendReply:CODE_UNSUPPORTED_PARAMETER message:@"Only binary mode is supported."];
+        [self _sendReply:CODE_UNSUPPORTED_PARAMETER message:@"Only binary and ASCII modes are supported."];
     }
 }
 

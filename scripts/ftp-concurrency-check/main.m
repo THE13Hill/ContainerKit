@@ -129,6 +129,22 @@ static int listing(int fd, char *out, size_t cap) {
 }
 
 
+static int storeFile(int ctrl, const char *name, const char *payload, char *reply, size_t cap) {
+    char buf[512];
+    int data = openPassive(ctrl, NULL);
+    if (data < 0) return -1;
+    sendLine(ctrl, "STOR %s", name);
+    if (readReply(ctrl, buf, sizeof buf) != 150) { close(data); return -1; }
+    size_t len = strlen(payload), off = 0;
+    while (off < len) {
+        ssize_t n = write(data, payload + off, len - off);
+        if (n <= 0) break;
+        off += (size_t)n;
+    }
+    close(data);
+    return readReply(ctrl, reply, cap) == 226 ? 0 : -1;
+}
+
 static int countOpenFDs(void) {
     int n = 0;
     for (int i = 0; i < 1024; i++) {
@@ -219,6 +235,29 @@ int main(void) {
         CHECK(readReply(s1, reply, sizeof reply) == 501, "unknown OPTS option answered with 501 (got %s)", reply);
         sendLine(s1, "OPTS UTF8 MAYBE");
         CHECK(readReply(s1, reply, sizeof reply) == 504, "OPTS UTF8 with a bad value answered with 504");
+
+        printf("\n[1c] TYPE: ASCII is accepted, and an ASCII upload lands byte for byte\n");
+        sendLine(s1, "TYPE A");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "TYPE A accepted (FileZilla asks for it before a text upload): %s", reply);
+        sendLine(s1, "TYPE A N");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "TYPE A N accepted");
+        sendLine(s1, "TYPE I");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "TYPE I accepted");
+        sendLine(s1, "TYPE L 8");
+        CHECK(readReply(s1, reply, sizeof reply) == 200, "TYPE L 8 accepted");
+        sendLine(s1, "TYPE E");
+        CHECK(readReply(s1, reply, sizeof reply) == 504, "EBCDIC is still refused with 504 (got %s)", reply);
+
+        const char *payload = "line one\r\nline two\r\n";
+        sendLine(s1, "TYPE A");
+        readReply(s1, reply, sizeof reply);
+        int stored = storeFile(s1, "ascii-upload.txt", payload, reply, sizeof reply);
+        CHECK(stored == 0, "STOR right after TYPE A completes with 226 (got %s)", reply);
+        NSData *written = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"ascii-upload.txt"]];
+        CHECK(written.length == strlen(payload) && memcmp(written.bytes, payload, written.length) == 0,
+              "ASCII-mode upload is stored unchanged (got %lu bytes)", (unsigned long)written.length);
+        sendLine(s1, "TYPE I");
+        readReply(s1, reply, sizeof reply);
 
         char mlsd[8192];
         CHECK(commandListing(s1, "MLSD", mlsd, sizeof mlsd) == 0, "MLSD completes with 226");
