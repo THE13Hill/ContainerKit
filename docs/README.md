@@ -2,6 +2,8 @@
 
 ContainerKit is an embeddable iOS framework for browsing writable app storage from a themed file-browser view controller. It can inspect either the host app's Documents directory or an App Group container, preview common files, share and delete files, and now expose the same root over a small built-in binary FTP service.
 
+![The browsing and FTP flow](images/demo.gif)
+
 ## Documents
 
 - [Working Flow](WORKFLOW.md) - how the host app presents the browser and how users move through the file workflow.

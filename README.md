@@ -9,6 +9,11 @@ so `ContainerBrowser` takes either root (`isAppSpace` for the host app's own
 sandbox, an `appGroupIdentifier` for a group) and the FTP service serves whichever
 one you are looking at.
 
+![The browser, the FTP panel, a FileZilla upload, and the folder re-read on return](docs/images/demo.gif)
+
+*A four-minute run sped up 9×: browse `Documents`, start the FTP service, mount it in
+FileZilla on the Mac, drop files in, come back and find them already listed.*
+
 ## The gap this fills
 
 Apple gives you no direct way to browse an App Group container on a device:
@@ -93,13 +98,13 @@ unreachable at `192.168.x.x`. Test the address you intend to hand out.
 ```swift
 dependencies: [
     .package(url: "https://github.com/THE13Hill/ContainerKit.git",
-             branch: "main")
+             from: "0.9.0")
 ]
 ```
 
 The package is served from a self-hosted Gitea over SSH, so the host needs a key that the
-server accepts. Swap `branch: "main"` for `from: "0.9.0"` once a release tag exists; a branch
-dependency always resolves to the newest commit and is not reproducible.
+server accepts. `from: "0.9.0"` resolves against the release tags; use `branch: "main"` only
+when you deliberately want the newest commit, since a branch dependency is not reproducible.
 
 Then add the `ContainerKit` product to your target. The package publishes one product made of
 two targets — `ContainerKit` (Objective-C) and `ContainerKitUI` (Swift) — because SwiftPM does
