@@ -1,8 +1,24 @@
 # ContainerKit
 
-Look inside an iOS app's **container** — the App sandbox `Documents` directory or
-an **App Group** container shared with extensions and widgets — from a desktop
-file manager. No Xcode, no cable, no additional app to install on the Mac or PC.
+**An embeddable, zero-dependency FTP server for an iOS app's App Group container.**
+Apple gives you no way to look inside one, so Finder mounts it instead.
+
+Drop it into an app you already ship, point it at the app's `Documents` directory or an
+App Group container, and browse, preview, rename and delete those files from Finder (`⌘K`),
+Windows Explorer, FileZilla or Transmit. No Xcode container download, no cable, no extra
+app installed on the device.
+
+None of the parts are new — FTP is decades old, in-app file browsers are everywhere. That is
+the point: the pieces are deliberately ordinary because the gap they fill is real and
+narrow, and every other route (Xcode → *Download Container*, the Files app, printed paths)
+misses an App Group container completely.
+
+- **Embeddable** — one view controller plus one service, linked into the host app. No helper
+  app, no daemon, nothing to launch beside it.
+- **Zero-dependency** — BSD sockets and `pthread` only: no `Network.framework`, no library
+  for the host to resolve, no build setting to add.
+- **Any app** — the root is a parameter, not a build: the app's own `Documents` directory, or
+  any App Group container the app already belongs to.
 
 The name is deliberate: an App Group is only one of the containers worth opening,
 so `ContainerBrowser` takes either root (`isAppSpace` for the host app's own
