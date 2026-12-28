@@ -17,11 +17,11 @@ import XCTest
 final class CKInfoTests: XCTestCase {
 
     func testVersion_returnsCurrentSDKVersion() {
-        XCTAssertEqual(CKInfo.version(), "0.9")
+        XCTAssertEqual(CKInfo.version(), "0.9.0")
     }
 
     func testVersionText_returnsDisplayString() {
-        XCTAssertEqual(CKInfo.versionText(), "ContainerKit 0.9")
+        XCTAssertEqual(CKInfo.versionText(), "ContainerKit 0.9.0")
     }
 
     func testBuild_returnsCurrentBuildNumber() {
