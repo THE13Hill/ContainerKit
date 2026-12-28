@@ -25,10 +25,11 @@ so `ContainerBrowser` takes either root (`isAppSpace` for the host app's own
 sandbox, an `appGroupIdentifier` for a group) and the FTP service serves whichever
 one you are looking at.
 
-![The browser, the FTP panel, a FileZilla upload, and the folder re-read on return](docs/images/demo.gif)
+![The browser, the FTP panel, a FileZilla upload, previews for text and images, and the folder re-read on return](docs/images/demo.gif)
 
-*A four-minute run sped up 9×: browse `Documents`, start the FTP service, mount it in
-FileZilla on the Mac, drop files in, come back and find them already listed.*
+*A four-minute run sped up 10×: browse `Documents`, start the FTP service, mount it in
+FileZilla on the Mac, drop files in, come back and find them already listed, then preview a
+text file with highlighting and page through a folder of images.*
 
 ## The gap this fills
 
