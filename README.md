@@ -4,6 +4,11 @@
 
 # ContainerKit
 
+[![CI](https://github.com/THE13Hill/ContainerKit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/THE13Hill/ContainerKit/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-iOS_13%2B-lightgrey.svg)](#requirements)
+[![SPM](https://img.shields.io/badge/SPM-compatible-brightgreen.svg)](#install)
+
 **An embeddable, zero-dependency FTP server for an iOS app's App Group container.**
 Apple gives you no way to look inside one, so Finder mounts it instead.
 
