@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="ContainerKit icon">
+</p>
+
 # ContainerKit
 
 **An embeddable, zero-dependency FTP server for an iOS app's App Group container.**
