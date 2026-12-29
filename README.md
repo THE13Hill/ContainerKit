@@ -118,10 +118,8 @@ dependencies: [
 ]
 ```
 
-`from: "0.9.0"` resolves against the release tags. The repository is also mirrored to a
-self-hosted Gitea — `https://github.com/THE13Hill/ContainerKit.git` — which
-needs an SSH key the server accepts; prefer it only for builds inside that network, and keep
-`from:` rather than `branch: "main"`, since a branch dependency is not reproducible.
+`from: "0.9.0"` resolves against the release tags. Keep `from:` rather than `branch: "main"`,
+since a branch dependency always takes the newest commit and is not reproducible.
 
 Then add the `ContainerKit` product to your target. The package publishes one product made of
 two targets — `ContainerKit` (Objective-C) and `ContainerKitUI` (Swift) — because SwiftPM does
